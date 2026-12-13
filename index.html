@@ -1184,9 +1184,33 @@
 
         .cards-grid {
             display: flex;
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
             gap: 12px;
             justify-content: flex-start;
+            overflow-x: auto;
+            padding-top: 6px;
+            padding-bottom: 10px;
+            scroll-behavior: smooth;
+            scrollbar-width: thin;
+            scrollbar-color: var(--purple-accent) rgba(255, 255, 255, 0.08);
+        }
+
+        .cards-grid::-webkit-scrollbar {
+            height: 6px;
+        }
+
+        .cards-grid::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 4px;
+        }
+
+        .cards-grid::-webkit-scrollbar-thumb {
+            background: var(--purple-accent);
+            border-radius: 4px;
+        }
+
+        .cards-grid::-webkit-scrollbar-thumb:hover {
+            background: var(--purple-light);
         }
 
         .help-card {
@@ -1201,9 +1225,10 @@
             transition: transform 0.3s ease, box-shadow 0.3s ease;
             box-shadow: 0 10px 20px rgba(0,0,0,0.3);
             border: 2px solid transparent;
-            flex: 1 1 150px;
-            max-width: 185px;
-            min-width: 130px;
+            flex: 0 0 155px;
+            width: 155px;
+            min-width: 155px;
+            max-width: 155px;
             cursor: pointer;
         }
 
@@ -1324,7 +1349,7 @@
         @media (max-width: 550px) {
             .form-grid { grid-template-columns: 1fr; }
             .input-group.full-width { grid-column: span 1; }
-            .help-card { flex: 1 1 calc(50% - 12px); max-width: none; }
+            .help-card { flex: 0 0 155px; width: 155px; min-width: 155px; max-width: 155px; }
             .brand-logo-text { font-size: 1.1rem; }
         }
     </style>
@@ -1390,7 +1415,13 @@
                                     <a href="https://n.strazcekatastru.cz/prihlaseni?backlink=xfn0a" target="_blank">Strážce katastru</a>
                                 </div>
                             </li>
-                            <li><a href="https://floorplanner.com/login" target="_blank">Floorplanner</a></li>
+                            <li>
+                                <button class="dropdown-item-btn" onclick="toggleSubmenu(event, 'pudorysySubmenu')">Půdorysy ▾</button>
+                                <div class="dropdown-submenu" id="pudorysySubmenu">
+                                    <a href="https://floorplanner.com/login" target="_blank">Floorplanner</a>
+                                    <a href="pudorys2D.html" target="_blank">Půdorys 2D</a>
+                                </div>
+                            </li>
                             <li><a href="https://mapy.cz" target="_blank">Mapy</a></li>
                             <li><a href="https://www.pdf24.org/cs/" target="_blank">Úprava PDF</a></li>
                             <li>
@@ -1686,6 +1717,16 @@
                             <div class="help-card-arrow">→</div>
                         </div>
                     </a>
+
+                    <a onclick="loadInFrame('Pudoryshelp.html')" class="help-card">
+                        <div class="help-card-img-wrapper">
+                            <img src="https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=600&q=80" alt="Půdorysy 3D" loading="lazy">
+                        </div>
+                        <div class="help-card-content">
+                            <div class="help-card-title">Půdorysy</div>
+                            <div class="help-card-arrow">→</div>
+                        </div>
+                    </a>
                 </div>
             </section>
 
@@ -1699,7 +1740,7 @@
         const AUTH_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwugmkW_YELL8Y0e38jF1WuecK4T42RIJECPTvtRIvXTSg1bYVJ3UweIfovKGhWoHTNiQ/exec";
 
         // Text novinek vložený přímo v index.html
-        const NEWS_TEXT = `Přidán interaktivní 3D rozcestník`;
+        const NEWS_TEXT = `Aktualizace, redesign a doplnění Nápovědy (Roboti/Dovednosti Gemini), přidána možnost rychlé tvorby 2D i 3D půdorysů (zdarma)`;
 
         const hamburgerBtn = document.getElementById('hamburgerBtn');
         const navLinks = document.getElementById('navLinks');
