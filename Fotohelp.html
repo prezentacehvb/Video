@@ -3,296 +3,397 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Návod na fotografování nemovitostí</title>
+    <title>Návod pro makléře: Jak správně fotit nemovitosti</title>
     <style>
         :root {
-            --primary-color: #1a73e8;
-            --primary-hover: #1557b0;
-            --bg-color: #f8f9fa;
-            --card-bg: #ffffff;
-            --text-color: #202124;
-            --text-secondary: #5f6368;
-            --border-color: #dadce0;
-            --code-bg: #f1f3f4;
-            --success-color: #15803d;
-            --danger-color: #b91c1c;
+            --bg-main: #f4f4f6;
+            --bg-card: #ffffff;
+            --text-main: #18181b;
+            --text-muted: #52525b;
+            --purple-primary: #6b21a8;
+            --purple-hover: #581c87;
+            --purple-light: #f3e8ff;
+            --purple-border: #d8b4fe;
+            --gray-border: #e4e4e7;
+            --shadow-3d: 0 4px 0 #3b0764, 0 6px 12px rgba(0, 0, 0, 0.15);
+            --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.06);
+        }
+
+        body.dark-mode {
+            --bg-main: #09090b;
+            --bg-card: #18181b;
+            --text-main: #f4f4f5;
+            --text-muted: #a1a1aa;
+            --purple-primary: #7e22ce;
+            --purple-hover: #9333ea;
+            --purple-light: #2e1065;
+            --purple-border: #6b21a8;
+            --gray-border: #27272a;
+            --shadow-3d: 0 4px 0 #1e0536, 0 6px 12px rgba(0, 0, 0, 0.4);
+            --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
         }
 
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
             line-height: 1.6;
-            color: var(--text-color);
-            background-color: var(--bg-color);
-            margin: 0;
             padding: 20px;
+            transition: background-color 0.25s, color 0.25s;
         }
 
         .container {
-            max-width: 800px;
+            max-width: 1100px;
             margin: 0 auto;
-            background: var(--card-bg);
-            padding: 40px;
+        }
+
+        /* Hlavička */
+        header {
+            background: var(--bg-card);
+            border: 1px solid var(--gray-border);
+            border-radius: 12px;
+            padding: 24px 30px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-card);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            border-top: 5px solid var(--purple-primary);
+        }
+
+        .header-title h1 {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 4px;
+        }
+
+        .header-title p {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        /* 3D Tlačítka */
+        .btn-3d {
+            background-color: var(--purple-primary);
+            color: #ffffff;
+            border: none;
             border-radius: 8px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24);
-        }
-
-        h1 {
-            color: var(--primary-color);
-            margin-top: 0;
-            font-size: 1.8rem;
-            border-bottom: 2px solid var(--primary-color);
-            padding-bottom: 10px;
-        }
-
-        h2 {
-            color: var(--text-color);
-            font-size: 1.3rem;
-            margin-top: 30px;
-            margin-bottom: 15px;
-        }
-
-        .subtitle {
-            font-size: 1.1rem;
-            color: var(--text-secondary);
-            margin-bottom: 25px;
-        }
-
-        .link-button {
-            display: inline-block;
-            background-color: var(--primary-color);
-            color: white;
-            padding: 10px 20px;
+            padding: 10px 18px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: var(--shadow-3d);
+            transition: transform 0.1s, box-shadow 0.1s, background-color 0.2s;
             text-decoration: none;
-            border-radius: 4px;
-            font-weight: 500;
-            margin-bottom: 30px;
-            transition: background-color 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
         }
 
-        .link-button:hover {
-            background-color: var(--primary-hover);
+        .btn-3d:hover {
+            background-color: var(--purple-hover);
         }
 
-        .intro-box {
-            background-color: var(--code-bg);
-            border-left: 4px solid var(--primary-color);
-            padding: 15px 20px;
-            border-radius: 0 4px 4px 0;
-            margin-bottom: 30px;
-            color: var(--text-color);
+        .btn-3d:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #3b0764, 0 2px 4px rgba(0, 0, 0, 0.2);
         }
 
+        /* Rychlá navigace */
+        .nav-bar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 24px;
+        }
+
+        /* Karty sekcí */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--gray-border);
+            border-radius: 12px;
+            padding: 24px 28px;
+            margin-bottom: 22px;
+            box-shadow: var(--shadow-card);
+        }
+
+        .card h2 {
+            font-size: 19px;
+            color: var(--purple-primary);
+            border-bottom: 2px solid var(--purple-light);
+            padding-bottom: 10px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        body.dark-mode .card h2 {
+            color: #c084fc;
+        }
+
+        .card h3 {
+            font-size: 15px;
+            font-weight: 700;
+            margin: 18px 0 8px 0;
+            color: var(--text-main);
+        }
+
+        p {
+            margin-bottom: 12px;
+            font-size: 14.5px;
+        }
+
+        ul, ol {
+            margin-left: 22px;
+            margin-bottom: 14px;
+            font-size: 14.5px;
+        }
+
+        li {
+            margin-bottom: 6px;
+        }
+
+        /* Mřížka prvků */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 16px;
+            margin-top: 12px;
+        }
+
+        .feature-box {
+            background: var(--bg-main);
+            border: 1px solid var(--gray-border);
+            border-left: 4px solid var(--purple-primary);
+            border-radius: 8px;
+            padding: 14px 16px;
+        }
+
+        .feature-box strong {
+            display: block;
+            font-size: 14px;
+            margin-bottom: 6px;
+            color: var(--text-main);
+        }
+
+        .feature-box span {
+            font-size: 13.5px;
+            color: var(--text-muted);
+        }
+
+        .feature-box ul {
+            margin-bottom: 0;
+            font-size: 13.5px;
+            color: var(--text-muted);
+        }
+
+        .feature-box li strong {
+            display: inline;
+            font-size: 13.5px;
+            color: var(--text-main);
+        }
+
+        /* Tabulka přehledu */
         table {
             width: 100%;
             border-collapse: collapse;
-            margin-bottom: 30px;
+            margin-top: 10px;
+            font-size: 14px;
         }
 
         th, td {
-            padding: 12px 15px;
+            padding: 12px 14px;
             text-align: left;
-            border-bottom: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--gray-border);
             vertical-align: top;
         }
 
         th {
-            background-color: var(--bg-color);
+            background-color: var(--purple-light);
+            color: var(--text-main);
             font-weight: 600;
-            color: var(--text-color);
         }
 
-        tr:hover {
-            background-color: #f1f3f4;
+        .tag-do {
+            display: inline-block;
+            background: var(--purple-primary);
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 11px;
+            padding: 2px 7px;
+            border-radius: 4px;
+            margin-right: 6px;
         }
 
-        .prompt-box {
-            background-color: var(--code-bg);
-            border-left: 4px solid var(--primary-color);
-            padding: 15px 20px;
-            border-radius: 0 4px 4px 0;
-            font-family: inherit;
-            margin-bottom: 30px;
+        .tag-dont {
+            display: inline-block;
+            background: var(--bg-main);
+            color: var(--text-muted);
+            border: 1px solid var(--gray-border);
+            font-weight: 700;
+            font-size: 11px;
+            padding: 2px 7px;
+            border-radius: 4px;
+            margin-right: 6px;
         }
 
-        ul {
-            padding-left: 20px;
-            margin: 0;
-        }
-
-        li {
-            margin-bottom: 8px;
-        }
-
-        .badge-do {
-            color: var(--success-color);
-            font-weight: bold;
-        }
-
-        .badge-dont {
-            color: var(--danger-color);
-            font-weight: bold;
-        }
-
-        .footer-note {
-            margin-top: 30px;
-            padding-top: 15px;
-            border-top: 1px solid var(--border-color);
+        footer {
             text-align: center;
-            color: var(--text-secondary);
-            font-size: 0.9rem;
-            font-style: italic;
-        }
-
-        @media (max-width: 600px) {
-            body {
-                padding: 10px;
-            }
-            .container {
-                padding: 20px;
-            }
-            table, thead, tbody, th, td, tr {
-                display: block;
-            }
-            thead tr {
-                position: absolute;
-                top: -9999px;
-                left: -9999px;
-            }
-            tr {
-                margin-bottom: 15px;
-                border: 1px solid var(--border-color);
-                border-radius: 4px;
-            }
-            td {
-                border: none;
-                position: relative;
-                padding-left: 45%;
-            }
-            td:before {
-                position: absolute;
-                top: 12px;
-                left: 15px;
-                width: 40%;
-                padding-right: 10px;
-                white-space: nowrap;
-                font-weight: bold;
-            }
-            .rule-table td:nth-of-type(1):before { content: "Správně (DO):"; }
-            .rule-table td:nth-of-type(2):before { content: "Špatně (DON'T):"; }
+            color: var(--text-muted);
+            font-size: 12.5px;
+            margin-top: 30px;
+            padding-bottom: 20px;
         }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h1>Návod pro makléře: Jak správně fotit nemovitosti</h1>
-    <p class="subtitle">Metodický přehled a standardy vizuální prezentace pro profesionální nabídky.</p>
+    <header>
+        <div class="header-title">
+            <h1>Návod pro makléře: Jak správně fotit nemovitosti</h1>
+            <p>Metodický přehled a standardy vizuální prezentace pro profesionální nabídky</p>
+        </div>
+        <button class="btn-3d" id="themeToggle" onclick="toggleTheme()">🌓 Přepnout režim (Světlý / Tmavý)</button>
+    </header>
 
-    <a href="https://gemini.google.com/app" target="_blank" class="link-button">Otevřít Gemini (gemini.google.com)</a>
+    <nav class="nav-bar">
+        <a href="#priprava" class="btn-3d">1. Příprava nemovitosti</a>
+        <a href="#kompozice" class="btn-3d">2. Kompozice a technika</a>
+        <a href="#exteriery" class="btn-3d">3. Exteriéry a okolí</a>
+        <a href="#prehled" class="btn-3d">4. Správně vs. Špatně</a>
+    </nav>
 
-    <div class="intro-box">
-        <strong>Proč záleží na kvalitě fotografií?</strong> První dojem rozhoduje. Až 90 % zájemců vybírá nemovitost na základě úvodních fotografií. Kvalitně vyfotografovaný prostor zvyšuje počet prohlídek, zkracuje dobu prodeje a buduje profesionální značku makléře.
-    </div>
+    <!-- ÚVODNÍ BOX -->
+    <section class="card">
+        <div class="feature-box">
+            <strong>Proč záleží na kvalitě fotografií?</strong>
+            <span>První dojem rozhoduje. Až 90 % zájemců vybírá nemovitost na základě úvodních fotografií. Kvalitně vyfotografovaný prostor zvyšuje počet prohlídek, zkracuje dobu prodeje a buduje profesionální značku makléře.</span>
+        </div>
+    </section>
 
-    <h2>1. Příprava nemovitosti (Home Staging)</h2>
-    <table>
-        <thead>
-            <tr>
-                <th style="width: 50%;">Odstranění osobních věcí & Úklid</th>
-                <th style="width: 50%;">Světlo & Prosvětlení prostoru</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <td>
-                    <ul>
-                        <li><strong>Depersonalizace:</strong> Schovejte rodinné fotografie, diplomy, hračky a osobní hygienické potřeby.</li>
-                        <li><strong>Čistá kuchyně:</strong> Ukliďte utěrky, houbičky i čisticí prostředky a pečlivě utřete pracovní desku.</li>
-                        <li><strong>Koupelna:</strong> Zavřete víko toalety a skryjte šampony i mýdla (ponechte případně jen dekorační ručníky).</li>
-                        <li><strong>Všeobecný úklid:</strong> Vysajte podlahy, utřete prach z lesklých ploch a zarovnejte židle u stolu.</li>
-                    </ul>
-                </td>
-                <td>
-                    <ul>
-                        <li><strong>Přirozené denní světlo:</strong> Vytáhněte žaluzie a roztáhněte závěsy do stran.</li>
-                        <li><strong>Rozsviťte všechna světla:</strong> Zapněte centrální osvětlení, lampičky i podhledové LED pásky pro útulnější atmosféru.</li>
-                        <li><strong>Sjednocení barev:</strong> Pozor na kombinaci teplého (žlutého) a studeného (bílé) světla v jedné místnosti.</li>
-                        <li><strong>Otevřené dveře:</strong> Otevřete dveře do navazujících místností pro pocit většího a vzdušnějšího prostoru.</li>
-                    </ul>
-                </td>
-            </tr>
-        </tbody>
-    </table>
+    <!-- SEKCE 1: PŘÍPRAVA NEMOVITOSTI -->
+    <section class="card" id="priprava">
+        <h2>1. Příprava nemovitosti (Home Staging)</h2>
+        <p>Před samotným focením je nezbytné prostor zbavit rušivých detailů a zajistit rovnoměrné osvětlení všech místností.</p>
+        
+        <div class="grid-2">
+            <div class="feature-box">
+                <strong>🧹 Odstranění osobních věcí & Úklid</strong>
+                <ul>
+                    <li><strong>Depersonalizace:</strong> Schovejte rodinné fotografie, diplomy, hračky a osobní hygienické potřeby.</li>
+                    <li><strong>Čistá kuchyně:</strong> Ukliďte utěrky, houbičky i čisticí prostředky a pečlivě utřete pracovní desku.</li>
+                    <li><strong>Koupelna:</strong> Zavřete víko toalety a skryjte šampony i mýdla (ponechte případně jen dekorační ručníky).</li>
+                    <li><strong>Všeobecný úklid:</strong> Vysajte podlahy, utřete prach z lesklých ploch a zarovnejte židle u stolu.</li>
+                </ul>
+            </div>
+            <div class="feature-box">
+                <strong>💡 Světlo & Prosvětlení prostoru</strong>
+                <ul>
+                    <li><strong>Přirozené denní světlo:</strong> Vytáhněte žaluzie a roztáhněte závěsy do stran.</li>
+                    <li><strong>Rozsviťte všechna světla:</strong> Zapněte centrální osvětlení, lampičky i podhledové LED pásky pro útulnější atmosféru.</li>
+                    <li><strong>Sjednocení barev:</strong> Pozor na kombinaci teplého (žlutého) a studeného (bílého) světla v jedné místnosti.</li>
+                    <li><strong>Otevřené dveře:</strong> Otevřete dveře do navazujících místností pro pocit většího a vzdušnějšího prostoru.</li>
+                </ul>
+            </div>
+        </div>
+    </section>
 
-    <h2>2. Kompozice a technika fotografování</h2>
-    <table>
-        <thead>
-            <tr>
-                <th style="width: 50%;">Výška fotoaparátu & Linie</th>
-                <th style="width: 50%;">Nastavení & Širokoúhlý objektiv</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <td>
-                    <ul>
-                        <li><strong>Foťte z výšky pasu (cca 110–130 cm):</strong> Nefoťte z výšky očí. Nízký úhel zachová přirozené proporce a opticky nesnižuje strop.</li>
-                        <li><strong>Svislé linie:</strong> Držte fotoaparát nebo telefon dokonale rovně. Svislé rohy místností a rámy oken musejí zůstat kolmé.</li>
-                        <li><strong>Fotografování z rohů:</strong> Pro maximální zabrání prostoru se postavte přímo do rohu místnosti.</li>
-                    </ul>
-                </td>
-                <td>
-                    <ul>
-                        <li><strong>Široký úhel (16–24 mm / 0.5x–0.7x):</strong> Používejte širokoúhlý objektiv, vyvarujte se však deformaci typu „rybí oko“.</li>
-                        <li><strong>Stativ:</strong> Používejte stativ pro ostré snímky i při slabším osvětlení a pro přesné nastavení roviny.</li>
-                        <li><strong>Orientace na šířku:</strong> 95 % fotografií interiéru foťte <strong>na šířku</strong>. Na výšku foťte výhradně úzké chodby či malé koupelny.</li>
-                    </ul>
-                </td>
-            </tr>
-        </tbody>
-    </table>
+    <!-- SEKCE 2: KOMPOZICE A TECHNIKA -->
+    <section class="card" id="kompozice">
+        <h2>2. Kompozice a technika fotografování</h2>
+        <p>Správná výška záběru, rovné svislice a jednotný formát fotografií tvoří základ profesionální prezentace.</p>
+        
+        <div class="grid-2">
+            <div class="feature-box">
+                <strong>📐 Výška fotoaparátu & Linie</strong>
+                <ul>
+                    <li><strong>Foťte z výšky pasu (cca 110–130 cm):</strong> Nefoťte z výšky očí. Nízký úhel zachová přirozené proporce a opticky nesnižuje strop.</li>
+                    <li><strong>Svislé linie:</strong> Držte fotoaparát nebo telefon dokonale rovně. Svislé rohy místností a rámy oken musejí zůstat kolmé.</li>
+                    <li><strong>Fotografování z rohů:</strong> Pro maximální zabrání prostoru se postavte přímo do rohu místnosti.</li>
+                </ul>
+            </div>
+            <div class="feature-box">
+                <strong>📷 Nastavení & Širokoúhlý objektiv</strong>
+                <ul>
+                    <li><strong>Široký úhel (16–24 mm / 0.5x–0.7x):</strong> Používejte širokoúhlý objektiv, vyvarujte se však deformaci typu „rybí oko“.</li>
+                    <li><strong>Stativ:</strong> Používejte stativ pro ostré snímky i při slabším osvětlení a pro přesné nastavení roviny.</li>
+                    <li><strong>Orientace na šířku:</strong> 95 % fotografií interiéru foťte <strong>na šířku</strong>. Na výšku foťte výhradně úzké chodby či malé koupelny.</li>
+                </ul>
+            </div>
+        </div>
+    </section>
 
-    <h2>3. Exteriéry, okolí a plánování</h2>
-    <div class="prompt-box">
-        <ul>
-            <li><strong>Zlatá hodinka:</strong> Exteriéry a fasádu domu foťte v podvečer nebo brzy ráno při měkkém slunečním světle.</li>
-            <li><strong>Doplňkové snímky:</strong> Nezapomeňte pořídit 2–3 snímky nejbližšího okolí (park, zastávka, dětské hřiště, výhled z okna).</li>
-            <li><strong>Detaily nemovitosti:</strong> Zachyťte zajímavé architektonické prvky, krb, značkové spotřebiče nebo kvalitní materiály.</li>
-        </ul>
-    </div>
+    <!-- SEKCE 3: EXTERIÉRY, OKOLÍ A PLÁNOVÁNÍ -->
+    <section class="card" id="exteriery">
+        <h2>3. Exteriéry, okolí a plánování</h2>
+        <div class="grid-2">
+            <div class="feature-box">
+                <strong>🌅 Zlatá hodinka</strong>
+                <span>Exteriéry a fasádu domu foťte v podvečer nebo brzy ráno při měkkém slunečním světle.</span>
+            </div>
+            <div class="feature-box">
+                <strong>🌳 Doplňkové snímky okolí</strong>
+                <span>Nezapomeňte pořídit 2–3 snímky nejbližšího okolí (park, zastávka, dětské hřiště, výhled z okna).</span>
+            </div>
+            <div class="feature-box">
+                <strong>✨ Detaily nemovitosti</strong>
+                <span>Zachyťte zajímavé architektonické prvky, krb, značkové spotřebiče nebo kvalitní materiály.</span>
+            </div>
+        </div>
+    </section>
 
-    <h2>4. Rychlý přehled: Co dělat a čemu se vyhnout</h2>
-    <table class="rule-table">
-        <thead>
-            <tr>
-                <th style="width: 50%;">Správně (DO)</th>
-                <th style="width: 50%;">Špatně (DON'T)</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <td><span class="badge-do">✓</span> Vyčištěný prostor bez osobních věcí</td>
-                <td><span class="badge-dont">✕</span> Pohozené oblečení, nádobí ve dřezu, odraz makléře v zrcadle</td>
-            </tr>
-            <tr>
-                <td><span class="badge-do">✓</span> Foto z výšky pasu se svislými stěnami</td>
-                <td><span class="badge-dont">✕</span> Kácení linií, fotky z nadhledu z výšky očí</td>
-            </tr>
-            <tr>
-                <td><span class="badge-do">✓</span> Rozsvícená světla a vytažené žaluzie</td>
-                <td><span class="badge-dont">✕</span> Zatažené rolety, tmavé kouty, fotografie proti přímému slunci</td>
-            </tr>
-            <tr>
-                <td><span class="badge-do">✓</span> Jednotná orientace fotografií na šířku</td>
-                <td><span class="badge-dont">✕</span> Nejednotná směs fotek na výšku a na šířku v inzerátu</td>
-            </tr>
-        </tbody>
-    </table>
+    <!-- SEKCE 4: RYCHLÝ PŘEHLED -->
+    <section class="card" id="prehled">
+        <h2>4. Rychlý přehled: Co dělat a čemu se vyhnout</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 50%;">Správně (DO)</th>
+                    <th style="width: 50%;">Špatně (DON'T)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><span class="tag-do">✓</span> Vyčištěný prostor bez osobních věcí</td>
+                    <td><span class="tag-dont">✕</span> Pohozené oblečení, nádobí ve dřezu, odraz makléře v zrcadle</td>
+                </tr>
+                <tr>
+                    <td><span class="tag-do">✓</span> Foto z výšky pasu se svislými stěnami</td>
+                    <td><span class="tag-dont">✕</span> Kácení linií, fotky z nadhledu z výšky očí</td>
+                </tr>
+                <tr>
+                    <td><span class="tag-do">✓</span> Rozsvícená světla a vytažené žaluzie</td>
+                    <td><span class="tag-dont">✕</span> Zatažené rolety, tmavé kouty, fotografie proti přímému slunci</td>
+                </tr>
+                <tr>
+                    <td><span class="tag-do">✓</span> Jednotná orientace fotografií na šířku</td>
+                    <td><span class="tag-dont">✕</span> Nejednotná směs fotek na výšku a na šířku v inzerátu</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
 
-    <div class="footer-note">
-        Metodická příručka pro makléře — Správné fotografování nemovitostí
-    </div>
+    <footer>
+        Metodická příručka pro makléře • Správné fotografování nemovitostí
+    </footer>
 </div>
+
+<script>
+    function toggleTheme() {
+        document.body.classList.toggle('dark-mode');
+    }
+</script>
 
 </body>
 </html>

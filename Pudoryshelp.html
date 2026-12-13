@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manuál: Editor 2D půdorysu a převod na 3D v Gemini</title>
+    <style>
+        :root {
+            --bg-main: #f4f4f6;
+            --bg-card: #ffffff;
+            --text-main: #18181b;
+            --text-muted: #52525b;
+            --purple-primary: #6b21a8;
+            --purple-hover: #581c87;
+            --purple-light: #f3e8ff;
+            --purple-border: #d8b4fe;
+            --gray-border: #e4e4e7;
+            --shadow-3d: 0 4px 0 #3b0764, 0 6px 12px rgba(0, 0, 0, 0.15);
+            --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.06);
+        }
+
+        body.dark-mode {
+            --bg-main: #09090b;
+            --bg-card: #18181b;
+            --text-main: #f4f4f5;
+            --text-muted: #a1a1aa;
+            --purple-primary: #7e22ce;
+            --purple-hover: #9333ea;
+            --purple-light: #2e1065;
+            --purple-border: #6b21a8;
+            --gray-border: #27272a;
+            --shadow-3d: 0 4px 0 #1e0536, 0 6px 12px rgba(0, 0, 0, 0.4);
+            --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            line-height: 1.6;
+            padding: 20px;
+            transition: background-color 0.25s, color 0.25s;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        /* Hlavička */
+        header {
+            background: var(--bg-card);
+            border: 1px solid var(--gray-border);
+            border-radius: 12px;
+            padding: 24px 30px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-card);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            border-top: 5px solid var(--purple-primary);
+        }
+
+        .header-title h1 {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 4px;
+        }
+
+        .header-title p {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        /* 3D Tlačítka */
+        .btn-3d {
+            background-color: var(--purple-primary);
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            padding: 10px 18px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: var(--shadow-3d);
+            transition: transform 0.1s, box-shadow 0.1s, background-color 0.2s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-3d:hover {
+            background-color: var(--purple-hover);
+        }
+
+        .btn-3d:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #3b0764, 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Rychlá navigace */
+        .nav-bar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 24px;
+        }
+
+        /* Karty sekcí */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--gray-border);
+            border-radius: 12px;
+            padding: 24px 28px;
+            margin-bottom: 22px;
+            box-shadow: var(--shadow-card);
+        }
+
+        .card h2 {
+            font-size: 19px;
+            color: var(--purple-primary);
+            border-bottom: 2px solid var(--purple-light);
+            padding-bottom: 10px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        body.dark-mode .card h2 {
+            color: #c084fc;
+        }
+
+        .card h3 {
+            font-size: 15px;
+            font-weight: 700;
+            margin: 18px 0 8px 0;
+            color: var(--text-main);
+        }
+
+        p {
+            margin-bottom: 12px;
+            font-size: 14.5px;
+        }
+
+        ul, ol {
+            margin-left: 22px;
+            margin-bottom: 14px;
+            font-size: 14.5px;
+        }
+
+        li {
+            margin-bottom: 6px;
+        }
+
+        /* Mřížka prvků */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 16px;
+            margin-top: 12px;
+        }
+
+        .feature-box {
+            background: var(--bg-main);
+            border: 1px solid var(--gray-border);
+            border-left: 4px solid var(--purple-primary);
+            border-radius: 8px;
+            padding: 14px 16px;
+        }
+
+        .feature-box strong {
+            display: block;
+            font-size: 14px;
+            margin-bottom: 4px;
+            color: var(--text-main);
+        }
+
+        .feature-box span {
+            font-size: 13.5px;
+            color: var(--text-muted);
+        }
+
+        /* Klávesové zkratky */
+        kbd {
+            background: var(--bg-main);
+            border: 1px solid var(--gray-border);
+            border-bottom-width: 2px;
+            border-radius: 5px;
+            padding: 2px 7px;
+            font-family: Consolas, monospace;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        /* Tabulka zkratek */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        th, td {
+            padding: 10px 14px;
+            text-align: left;
+            border-bottom: 1px solid var(--gray-border);
+        }
+
+        th {
+            background-color: var(--purple-light);
+            color: var(--text-main);
+            font-weight: 600;
+        }
+
+        /* Zvýrazněný box pro Gemini dovednost */
+        .gemini-card {
+            border: 2px solid var(--purple-primary);
+            background: linear-gradient(180deg, var(--purple-light) 0%, var(--bg-card) 120px);
+        }
+
+        .badge {
+            background: var(--purple-primary);
+            color: #fff;
+            font-size: 11px;
+            text-transform: uppercase;
+            padding: 3px 8px;
+            border-radius: 4px;
+            letter-spacing: 0.5px;
+            vertical-align: middle;
+        }
+
+        .prompt-box {
+            background: var(--bg-main);
+            border: 1px dashed var(--purple-primary);
+            border-radius: 8px;
+            padding: 16px;
+            font-family: Consolas, 'Courier New', monospace;
+            font-size: 13px;
+            white-space: pre-wrap;
+            margin: 12px 0;
+            position: relative;
+            color: var(--text-main);
+        }
+
+        .workflow-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .step-item {
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+            background: var(--bg-main);
+            padding: 14px;
+            border-radius: 8px;
+            border: 1px solid var(--gray-border);
+        }
+
+        .step-num {
+            background: var(--purple-primary);
+            color: #fff;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        footer {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 12.5px;
+            margin-top: 30px;
+            padding-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div class="header-title">
+            <h1>Uživatelský manuál: Editor půdorysu & 3D vizualizace</h1>
+            <p>Kompletní postup od načtení podkladu po vygenerování 3D modelu pomocí dovednosti v Gemini</p>
+        </div>
+        <button class="btn-3d" id="themeToggle" onclick="toggleTheme()">🌓 Přepnout režim (Světlý / Tmavý)</button>
+    </header>
+
+    <nav class="nav-bar">
+        <a href="#import" class="btn-3d">1. Import a detekce</a>
+        <a href="#kresleni" class="btn-3d">2. Prvky a úpravy</a>
+        <a href="#kalibrace" class="btn-3d">3. Kalibrace a místnosti</a>
+        <a href="#export" class="btn-3d">4. Export 2D</a>
+        <a href="#gemini-3d" class="btn-3d">5. Tvorba 3D půdorysu v Gemini</a>
+    </nav>
+
+    <!-- SEKCE 1: IMPORT A DETEKCE -->
+    <section class="card" id="import">
+        <h2>1. Import podkladu a automatická detekce zdí</h2>
+        <p>Aplikace umožňuje vytvořit čistý 2D půdorys buď zcela od nuly, nebo překreslením existujícího náčrtu, katastrální mapy či stavebního výkresu.</p>
+        
+        <div class="grid-2">
+            <div class="feature-box">
+                <strong>📁 Načtení souboru (IMG / PDF)</strong>
+                <span>Podporuje obrázky (JPG, PNG, BMP) i dokumenty PDF (automaticky načte 1. stranu ve vysokém rozlišení).</span>
+            </div>
+            <div class="feature-box">
+                <strong>🔄 Otočení podkladu (-10° až +10°)</strong>
+                <span>Pokud je naskenovaný výkres mírně nakřivo, srovnejte jej v sekci <em>Vzhled → Otočení (°)</em> ještě před detekcí zdí.</span>
+            </div>
+            <div class="feature-box">
+                <strong>🔍 Detekce tmavých čar</strong>
+                <span>Tlačítko <em>Detekovat zdi</em> převede podklad na vektorové zdi. Citlivost upravíte posuvníky <em>Práh tmavosti</em>, <em>Tolerance sloučení</em> a <em>Min. tloušťka čáry</em>.</span>
+            </div>
+            <div class="feature-box">
+                <strong>🗑️ Smazání podkladu</strong>
+                <span>Po dokončení obkreslení můžete podkladový obrázek jedním kliknutím odstranit – nakreslené zdi a prvky zůstanou zachovány.</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- SEKCE 2: KRESLENÍ A ÚPRAVY -->
+    <section class="card" id="kresleni">
+        <h2>2. Kreslení prvků, úpravy a ovládání plátna</h2>
+        <p>Editor pracuje ve dvou hlavních režimech (přepínají se tlačítky v liště <em>Úprava</em> nebo klávesou <kbd>E</kbd>):</p>
+        <ul>
+            <li><strong>Režim Uprav (výchozí):</strong> Kliknutím na prvek jej označíte (zčervená a zobrazí se červené/oranžové úchopové body). Tažením za koncové body měníte délku a sklon, tažením za střed přesouváte celý prvek. Tažením prázdného místa posouváte celé plátno.</li>
+            <li><strong>Režim Přidat:</strong> Umožňuje vkládat nové stavební prvky podle zvoleného typu v liště.</li>
+        </ul>
+
+        <h3>Typy stavebních prvků</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Prvek</th>
+                    <th>Způsob zadání v režimu Přidat</th>
+                    <th>Speciální chování</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Vnější / Vnitřní zeď</strong></td>
+                    <td>2 kliknutí (začátek → konec)</td>
+                    <td>Konce zdí se automaticky přichytávají a propojují do uzavřených místností.</td>
+                </tr>
+                <tr>
+                    <td><strong>Okno</strong></td>
+                    <td>2 kliknutí (začátek → konec)</td>
+                    <td>Automaticky se zarovná do nejbližší zdi a vyřízne v ní otvor.</td>
+                </tr>
+                <tr>
+                    <td><strong>Dveře</strong></td>
+                    <td>3 kliknutí (pant → konec křídla → směr otevření)</td>
+                    <td>Vykreslí oblouk 90°. V kontextovém okně lze přepnout Levé / Pravé.</td>
+                </tr>
+                <tr>
+                    <td><strong>Schody</strong></td>
+                    <td>3 kliknutí (1. a 2. bod = šířka schodiště, 3. bod = délka a směr nahoru)</td>
+                    <td>Automaticky vygeneruje stupně a šipku směru výstupu (UP).</td>
+                </tr>
+                <tr>
+                    <td><strong>Zábradlí</strong></td>
+                    <td>2 kliknutí (začátek → konec)</td>
+                    <td>Přerušovaná čára se sloupky (neuzavírá místnost pro výpočet ploch).</td>
+                </tr>
+                <tr>
+                    <td><strong>Střešní okno</strong></td>
+                    <td>2 kliknutí (dva protější rohy obdélníku)</td>
+                    <td>Vykreslí obdélník s úhlopříčkami pro podkrovní prostory.</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3>Klávesové zkratky a navigace</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Ovládání / Zkratka</th>
+                    <th>Funkce</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><kbd>Kolečko myši</kbd></td>
+                    <td>Plynulé přiblížení a oddálení plátna (Zoom) v místě kurzoru.</td>
+                </tr>
+                <tr>
+                    <td><kbd>Delete</kbd></td>
+                    <td>Smaže aktuálně vybraný prvek.</td>
+                </tr>
+                <tr>
+                    <td><kbd>Ctrl</kbd> + <kbd>Z</kbd></td>
+                    <td>Vrátí poslední provedenou změnu zpět (historie až 50 kroků).</td>
+                </tr>
+                <tr>
+                    <td><kbd>E</kbd></td>
+                    <td>Rychlé přepnutí mezi režimem <em>Uprav</em> a <em>Přidat</em>.</td>
+                </tr>
+                <tr>
+                    <td><kbd>Esc</kbd></td>
+                    <td>Zruší rozkreslený prvek nebo zruší aktuální výběr.</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <!-- SEKCE 3: KALIBRACE A MÍSTNOSTI -->
+    <section class="card" id="kalibrace">
+        <h2>3. Kalibrace měřítka, názvy a výměry místností</h2>
+        <p>Jakmile zdi tvoří uzavřené obrazce, aplikace automaticky detekuje jednotlivé místnosti a vypočítá jejich podlahovou plochu.</p>
+        <ol>
+            <li><strong>Kalibrace rozměru:</strong> V režimu <em>Uprav</em> klikněte na libovolnou zeď, jejíž skutečnou délku znáte. Otevře se plovoucí okno – zadejte délku v centimetrech (např. <code>450</code>) a klikněte na <strong>Potvrdit</strong>. Tím se přepočítá měřítko celého výkresu a zapne se možnost zobrazit <em>Mřížku (cm)</em>.</li>
+            <li><strong>Zarovnání zdí:</strong> Ve stejném plovoucím okně můžete křivou zeď jedním kliknutím srovnat přesně <em>Vodorovně</em> (═) nebo <em>Svisle</em> (║).</li>
+            <li><strong>Přejmenování místností:</strong> Pod plátnem se zobrazí tabulka <em>Seznam a plochy místností</em>. Kliknutím přímo na text názvu (např. „Místnost 1“) jej přepíšete na skutečný název (např. „Obývací pokoj s kk“).</li>
+        </ol>
+    </section>
+
+    <!-- SEKCE 4: EXPORT 2D -->
+    <section class="card" id="export">
+        <h2>4. Export čistého 2D půdorysu</h2>
+        <p>V sekci <strong>Export</strong> nastavte finální podobu výkresu pro inzerci nebo pro následný převod do 3D:</p>
+        <ul>
+            <li><strong>Název výkresu:</strong> Zobrazí se jako nadpis v horní části vygenerovaného obrázku.</li>
+            <li><strong>Popisy místností a Rozlohy:</strong> Zvolte, zda se mají do obrázku propsat názvy místností a jejich výměry v m² (včetně celkové plochy v zápatí).</li>
+            <li><strong>Formát plátna a souboru:</strong> Na výběr je poměr stran <code>4:3</code> (1600×1200 px) nebo <code>16:9</code> (1920×1080 px) a uložení do formátu <strong>PNG</strong> (doporučeno pro další zpracování) nebo <strong>JPG</strong>.</li>
+            <li><strong>Čistý podklad pro 3D:</strong> Pokud exportujete půdorys jako podklad pro AI převod do 3D, doporučujeme vypnout volbu <em>Tisknout podklad</em> i <em>Tisknout kruhy</em> a ponechat sytě černé zdi (<kbd>#000000</kbd>).</li>
+        </ul>
+    </section>
+
+    <!-- SEKCE 5: DOVEDNOST V GEMINI PRO 3D PŮDORYS -->
+    <section class="card gemini-card" id="gemini-3d">
+        <h2>5. Vytvoření 3D půdorysu jako dovednosti v Gemini <span class="badge">Dovednost Gemini</span></h2>
+        <p>Vyexportovaný 2D půdorys z této aplikace můžete jedním krokem převést na fotorealistický 3D izometrický půdorys (tzv. <em>dollhouse view</em>) pomocí uložené dovednosti v Gemini.</p>
+
+        <h3>Jak tuto dovednost v Gemini používat (pracovní postup)</h3>
+        <div class="workflow-steps">
+            <div class="step-item">
+                <div class="step-num">1</div>
+                <div>
+                    <strong>Exportujte 2D půdorys z editoru</strong><br>
+                    Uložte hotový půdorys jako obrázek <strong>PNG</strong>. Ujistěte se, že jsou správně zakreslená okna, dveře (včetně směru otevírání) a popisky místností (Koupelna, Kuchyně, Ložnice apod.) – AI podle nich pozná, jaký nábytek a sanitu má do jednotlivých místností umístit.
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-num">2</div>
+                <div>
+                    <strong>Nahrajte obrázek do chatu v Gemini</strong><br>
+                    Vložte vyexportovaný PNG soubor do konverzace v Gemini (tlačítko <strong>+</strong> / <em>Nahrát soubor</em>).
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-num">3</div>
+                <div>
+                    <strong>Spusťte dovednost pro 3D půdorys</strong><br>
+                    Napište pokyn, například: <em>„Vytvoř z tohoto 2D půdorysu 3D vizualizaci“</em> (případně doplňte požadavek na styl zařízení, např. moderní světlý styl, dřevěné podlahy, nebo prázdný nezařízený 3D model). Gemini automaticky aktivuje dovednost pro převod 2D půdorysu na 3D model, zachová přesné rozmístění příček, oken a dveří a vygeneruje finální 3D pohled shora pod úhlem.
+                </div>
+            </div>
+        </div>
+
+        <h3>Definice / instrukce dovednosti (pro správu či úpravu v Gemini)</h3>
+        <p>Pokud budete chtít chování dovednosti v budoucnu upravit nebo rozšířit, dovednost pracuje na základě následujících pravidel:</p>
+        <div class="prompt-box" id="skillPrompt">Účel dovednosti: Převod 2D architektonického půdorysu na fotorealistický 3D izometrický půdorys (pohled shora pod úhlem cca 45° s odříznutým stropem).
+
+Pravidla zpracování:
+1. Geometrická věrnost: Striktně dodržet přesné rozložení obvodových zdí, vnitřních příček, polohu oken, dveří (respektovat směr otevírání křídel) a schodišť podle vstupního 2D obrázku. Neměnit proporce ani půdorysný tvar místností.
+2. Vybavení dle popisků: Automaticky doplnit odpovídající nábytek a zařizovací předměty podle názvů místností uvedených v půdorysu (kuchyňská linka, sanita v koupelně, postele v ložnicích, sedací souprava v obývacím pokoji).
+3. Texturování a materiály: Použít realistické materiály – světlé dřevěné podlahy v obytných místnostech, keramickou dlažbu v koupelně a chodbě, neutrální bílé nebo světle šedé omítky stěn.
+4. Osvětlení a prezentace: Měkké denní studiové osvětlení s jemnými stíny pro hloubku prostoru, čisté neutrální bílé pozadí kolem celého 3D modelu, bez rušivých textových popisků v samotném 3D renderu.</div>
+        <button class="btn-3d" onclick="copySkillPrompt()">📋 Kopírovat definici dovednosti do schránky</button>
+        <span id="copyConfirm" style="margin-left: 12px; font-size: 13px; font-weight: 600; color: var(--purple-primary); display: none;">✓ Zkopírováno</span>
+    </section>
+
+    <footer>
+        Uživatelská dokumentace k aplikaci Editor půdorysu • Připraveno pro integraci s 3D vizualizací v Gemini
+    </footer>
+</div>
+
+<script>
+    function toggleTheme() {
+        document.body.classList.toggle('dark-mode');
+    }
+
+    function copySkillPrompt() {
+        const text = document.getElementById('skillPrompt').innerText;
+        navigator.clipboard.writeText(text).then(() => {
+            const confirmEl = document.getElementById('copyConfirm');
+            confirmEl.style.display = 'inline';
+            setTimeout(() => {
+                confirmEl.style.display = 'none';
+            }, 2500);
+        });
+    }
+</script>
+
+</body>
+</html>

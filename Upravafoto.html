@@ -3,236 +3,350 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Návod: Vytvoření bota v Gemini pro profesionální úpravu fotografií</title>
+    <title>Návod: Vytvoření Dovednosti Gemini pro profesionální úpravu fotografií</title>
     <style>
         :root {
-            --primary-color: #1a73e8;
-            --primary-hover: #1557b0;
-            --bg-color: #f8f9fa;
-            --card-bg: #ffffff;
-            --text-color: #202124;
-            --text-secondary: #5f6368;
-            --border-color: #dadce0;
-            --code-bg: #f1f3f4;
-            --danger-color: #b91c1c;
+            --bg-main: #f4f4f6;
+            --bg-card: #ffffff;
+            --text-main: #18181b;
+            --text-muted: #52525b;
+            --purple-primary: #6b21a8;
+            --purple-hover: #581c87;
+            --purple-light: #f3e8ff;
+            --purple-border: #d8b4fe;
+            --gray-border: #e4e4e7;
+            --shadow-3d: 0 4px 0 #3b0764, 0 6px 12px rgba(0, 0, 0, 0.15);
+            --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.06);
+        }
+
+        body.dark-mode {
+            --bg-main: #09090b;
+            --bg-card: #18181b;
+            --text-main: #f4f4f5;
+            --text-muted: #a1a1aa;
+            --purple-primary: #7e22ce;
+            --purple-hover: #9333ea;
+            --purple-light: #2e1065;
+            --purple-border: #6b21a8;
+            --gray-border: #27272a;
+            --shadow-3d: 0 4px 0 #1e0536, 0 6px 12px rgba(0, 0, 0, 0.4);
+            --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
         }
 
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
             line-height: 1.6;
-            color: var(--text-color);
-            background-color: var(--bg-color);
-            margin: 0;
             padding: 20px;
+            transition: background-color 0.25s, color 0.25s;
         }
 
         .container {
-            max-width: 800px;
+            max-width: 1100px;
             margin: 0 auto;
-            background: var(--card-bg);
-            padding: 40px;
+        }
+
+        /* Hlavička */
+        header {
+            background: var(--bg-card);
+            border: 1px solid var(--gray-border);
+            border-radius: 12px;
+            padding: 24px 30px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-card);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            border-top: 5px solid var(--purple-primary);
+        }
+
+        .header-title h1 {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 4px;
+        }
+
+        .header-title p {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        /* 3D Tlačítka */
+        .btn-3d {
+            background-color: var(--purple-primary);
+            color: #ffffff;
+            border: none;
             border-radius: 8px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24);
-        }
-
-        h1 {
-            color: var(--primary-color);
-            margin-top: 0;
-            font-size: 1.8rem;
-            border-bottom: 2px solid var(--primary-color);
-            padding-bottom: 10px;
-        }
-
-        h2 {
-            color: var(--text-color);
-            font-size: 1.3rem;
-            margin-top: 30px;
-            margin-bottom: 15px;
-        }
-
-        .subtitle {
-            font-size: 1.1rem;
-            color: var(--text-secondary);
-            margin-bottom: 25px;
-        }
-
-        .link-button {
-            display: inline-block;
-            background-color: var(--primary-color);
-            color: white;
-            padding: 10px 20px;
-            text-decoration: none;
-            border-radius: 4px;
-            font-weight: 500;
-            margin-bottom: 30px;
-            transition: background-color 0.2s;
-        }
-
-        .link-button:hover {
-            background-color: var(--primary-hover);
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 30px;
-        }
-
-        th, td {
-            padding: 12px 15px;
-            text-align: left;
-            border-bottom: 1px solid var(--border-color);
-        }
-
-        th {
-            background-color: var(--bg-color);
+            padding: 10px 18px;
+            font-size: 13px;
             font-weight: 600;
-            color: var(--text-color);
-        }
-
-        tr:hover {
-            background-color: #f1f3f4;
-        }
-
-        .step-number {
-            font-weight: bold;
-            color: var(--primary-color);
-            text-align: center;
-            width: 50px;
-        }
-
-        .prompt-box {
-            background-color: var(--code-bg);
-            border-left: 4px solid var(--primary-color);
-            padding: 15px 20px;
-            border-radius: 0 4px 4px 0;
-            font-family: inherit;
-            white-space: pre-wrap;
-            position: relative;
-            margin-bottom: 30px;
-        }
-
-        .copy-btn {
-            position: absolute;
-            top: 10px;
-            right: 10px;
-            background: var(--card-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 4px;
-            padding: 5px 10px;
             cursor: pointer;
-            font-size: 0.8rem;
+            box-shadow: var(--shadow-3d);
+            transition: transform 0.1s, box-shadow 0.1s, background-color 0.2s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
         }
 
-        .copy-btn:hover {
-            background: var(--bg-color);
+        .btn-3d:hover {
+            background-color: var(--purple-hover);
         }
 
-        .prompt-section-title {
-            font-weight: bold;
-            display: block;
-            margin-top: 10px;
-            color: var(--text-color);
+        .btn-3d:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #3b0764, 0 2px 4px rgba(0, 0, 0, 0.2);
         }
 
-        .prompt-warning {
-            color: var(--danger-color);
-            font-weight: bold;
+        /* Rychlá navigace */
+        .nav-bar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 24px;
         }
 
-        ul {
-            padding-left: 20px;
+        /* Karty sekcí */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--gray-border);
+            border-radius: 12px;
+            padding: 24px 28px;
+            margin-bottom: 22px;
+            box-shadow: var(--shadow-card);
+        }
+
+        .card h2 {
+            font-size: 19px;
+            color: var(--purple-primary);
+            border-bottom: 2px solid var(--purple-light);
+            padding-bottom: 10px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        body.dark-mode .card h2 {
+            color: #c084fc;
+        }
+
+        .card h3 {
+            font-size: 15px;
+            font-weight: 700;
+            margin: 18px 0 8px 0;
+            color: var(--text-main);
+        }
+
+        p {
+            margin-bottom: 12px;
+            font-size: 14.5px;
+        }
+
+        ul, ol {
+            margin-left: 22px;
+            margin-bottom: 14px;
+            font-size: 14.5px;
         }
 
         li {
-            margin-bottom: 10px;
+            margin-bottom: 6px;
         }
 
-        @media (max-width: 600px) {
-            body {
-                padding: 10px;
-            }
-            .container {
-                padding: 20px;
-            }
-            table, thead, tbody, th, td, tr {
-                display: block;
-            }
-            thead tr {
-                position: absolute;
-                top: -9999px;
-                left: -9999px;
-            }
-            tr {
-                margin-bottom: 15px;
-                border: 1px solid var(--border-color);
-                border-radius: 4px;
-            }
-            td {
-                border: none;
-                position: relative;
-                padding-left: 50%;
-            }
-            td:before {
-                position: absolute;
-                top: 12px;
-                left: 15px;
-                width: 45%;
-                padding-right: 10px;
-                white-space: nowrap;
-                font-weight: bold;
-            }
-            td:nth-of-type(1):before { content: "Krok:"; }
-            td:nth-of-type(2):before { content: "Název:"; }
-            td:nth-of-type(3):before { content: "Popis:"; }
+        /* Mřížka prvků */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 16px;
+            margin-top: 12px;
+        }
+
+        .feature-box {
+            background: var(--bg-main);
+            border: 1px solid var(--gray-border);
+            border-left: 4px solid var(--purple-primary);
+            border-radius: 8px;
+            padding: 14px 16px;
+        }
+
+        .feature-box strong {
+            display: block;
+            font-size: 14px;
+            margin-bottom: 4px;
+            color: var(--text-main);
+        }
+
+        .feature-box span {
+            font-size: 13.5px;
+            color: var(--text-muted);
+        }
+
+        /* Zvýrazněný box pro Dovednost Gemini */
+        .gemini-card {
+            border: 2px solid var(--purple-primary);
+            background: linear-gradient(180deg, var(--purple-light) 0%, var(--bg-card) 120px);
+        }
+
+        .badge {
+            background: var(--purple-primary);
+            color: #fff;
+            font-size: 11px;
+            text-transform: uppercase;
+            padding: 3px 8px;
+            border-radius: 4px;
+            letter-spacing: 0.5px;
+            vertical-align: middle;
+        }
+
+        .prompt-box {
+            background: var(--bg-main);
+            border: 1px dashed var(--purple-primary);
+            border-radius: 8px;
+            padding: 16px;
+            font-family: Consolas, 'Courier New', monospace;
+            font-size: 13px;
+            white-space: pre-wrap;
+            margin: 12px 0;
+            position: relative;
+            color: var(--text-main);
+        }
+
+        .prompt-section-title {
+            font-weight: 700;
+            color: var(--purple-primary);
+        }
+
+        body.dark-mode .prompt-section-title {
+            color: #c084fc;
+        }
+
+        .prompt-warning {
+            font-weight: 700;
+            color: var(--text-main);
+            text-decoration: underline;
+        }
+
+        .workflow-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .step-item {
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+            background: var(--bg-main);
+            padding: 14px;
+            border-radius: 8px;
+            border: 1px solid var(--gray-border);
+        }
+
+        .step-num {
+            background: var(--purple-primary);
+            color: #fff;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        footer {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 12.5px;
+            margin-top: 30px;
+            padding-bottom: 20px;
         }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h1>Návod: Vytvoření bota v Gemini pro profesionální úpravu fotografií do inzerce a exportu do videa</h1>
-    <p class="subtitle">Kompletní průvodce nastavením AI asistentky pro profesionální úpravu fotografií nemovitostí.</p>
+    <header>
+        <div class="header-title">
+            <h1>Návod: Vytvoření Dovednosti Gemini pro profesionální úpravu fotografií</h1>
+            <p>Kompletní průvodce nastavením AI dovednosti pro profesionální úpravu fotografií nemovitostí do inzerce a exportu do videa</p>
+        </div>
+        <div class="header-actions">
+            <a href="https://gemini.google.com/app" target="_blank" class="btn-3d">🌐 Otevřít Gemini</a>
+            <button class="btn-3d" id="themeToggle" onclick="toggleTheme()">🌓 Přepnout režim (Světlý / Tmavý)</button>
+        </div>
+    </header>
 
-    <a href="https://gemini.google.com/app" target="_blank" class="link-button">Otevřít Gemini (gemini.google.com)</a>
+    <nav class="nav-bar">
+        <a href="#postup" class="btn-3d">1. Postup nastavení</a>
+        <a href="#pokyny" class="btn-3d">2. Definice dovednosti</a>
+        <a href="#dalsi-kroky" class="btn-3d">3. Doporučené další kroky</a>
+    </nav>
 
-    <h2>1. Postup nastavení krok za krokem</h2>
-    <table>
-        <thead>
-            <tr>
-                <th style="width: 10%;">Krok</th>
-                <th style="width: 30%;">Název kroku</th>
-                <th style="width: 60%;">Popis akce</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <td class="step-number">1</td>
-                <td><strong>Otevřete rozhraní Gemini</strong></td>
-                <td>V prostředí Gemini klikněte v levém menu na záložku <strong>Roboti Gem</strong> a vyberte možnost <strong>Nový Gem</strong>.</td>
-            </tr>
-            <tr>
-                <td class="step-number">2</td>
-                <td><strong>Zadejte základní údaje</strong></td>
-                <td>Pojmenujte svého robota (např. <em>Úprava fotografií</em>) a přidejte popis (např. <em>Profesionální fotograf a retušér</em>).</td>
-            </tr>
-            <tr>
-                <td class="step-number">3</td>
-                <td><strong>Vložte hlavní pokyny</strong></td>
-                <td>Do pole <strong>Pokyny (Instructions)</strong> zkopírujte kompletní konfigurační text uvedený v sekci níže a <strong>ULOŽTE</strong> robota.</td>
-            </tr>
-            <tr>
-                <td class="step-number">4</td>
-                <td><strong>Testujte a dolaďte</strong></td>
-                <td>V sekci <strong>Roboti Gem</strong> vyberte svého bota, klikněte na něho, po otevření vložte svou fotografii, vyberte ze spodního menu <strong>+ Vytvořit obrázek</strong>, můžete přidat i doplňkový text (např. <em>odstraň osoby...</em>) a spusťte výpočet. Výsledný soubor v pokynech botovi upravte do podoby, která Vám vytvoří fotografii dle Vašich preferencí. Fotografii uložte přes volbu <strong>Stáhnout plnou velikost</strong>.</td>
-            </tr>
-        </tbody>
-    </table>
+    <!-- SEKCE 1: POSTUP NASTAVENÍ -->
+    <section class="card" id="postup">
+        <h2>1. Postup nastavení krok za krokem <span class="badge">Dovednosti Gemini</span></h2>
+        <p>Vytvořte si vlastní uloženou dovednost v prostředí Gemini, která se automaticky aktivuje při požadavku na profesionální úpravu fotografií nemovitostí:</p>
 
-    <h2>2. Konfigurační text pro pole "Pokyny" (System Prompt) - příklad</h2>
-    <p>Tento text zkopírujte přímo do nastavení vašich Pokynů v rozhraní Gema:</p>
+        <div class="workflow-steps">
+            <div class="step-item">
+                <div class="step-num">1</div>
+                <div>
+                    <strong>Otevřete rozhraní Gemini a vytvoření dovednosti</strong><br>
+                    V prostředí Gemini přejděte do sekce <strong>Dovednosti</strong> (nebo zadejte v chatu pokyn k vytvoření nové dovednosti) a zvolte vytvoření nové dovednosti.
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-num">2</div>
+                <div>
+                    <strong>Zadejte základní údaje</strong><br>
+                    Pojmenujte svou dovednost (např. <em>uprava-fotografie</em> – Úprava fotografií) a přidejte popis, kdy se má aktivovat (např. <em>Profesionální fotograf a retušér pro úpravu realitních fotografií</em>).
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-num">3</div>
+                <div>
+                    <strong>Vložte hlavní instrukce dovednosti</strong><br>
+                    Do pole <strong>Instrukce / Pokyny</strong> zkopírujte kompletní konfigurační text uvedený v sekci níže a dovednost <strong>ULOŽTE</strong>.
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-num">4</div>
+                <div>
+                    <strong>Testujte a dolaďte výstup</strong><br>
+                    V běžném chatu vložte svou fotografii, vyberte ze spodního menu <strong>+ Vytvořit obrázek</strong>, případně přidejte doplňkový pokyn (např. <em>odstraň osoby...</em>) a spusťte generování. Dovednost Gemini se automaticky spustí. Instrukce dovednosti můžete kdykoliv upravit tak, aby výstup přesně odpovídal Vašim preferencím. Hotovou fotografii uložte přes volbu <strong>Stáhnout plnou velikost</strong>.
+                </div>
+            </div>
+        </div>
+    </section>
 
-    <div class="prompt-box" id="promptText"><button class="copy-btn" onclick="copyPrompt()">Zkopírovat text</button><strong>Role a cíl:</strong> Jsi profesionální fotograf a retušér specializovaný na architekturu a nemovitosti. Tvým úkolem je upravit přiloženou fotografii do špičkové komerční kvality, jako by šlo o precizně vyvolaný a zpracovaný RAW soubor. Zachovej původní formát (poměr stran) a kompozici.
+    <!-- SEKCE 2: KONFIGURAČNÍ TEXT -->
+    <section class="card gemini-card" id="pokyny">
+        <h2>2. Definice a instrukce dovednosti (System Prompt) <span class="badge">Dovednost Gemini</span></h2>
+        <p>Tento text zkopírujte přímo do instrukcí vaší dovednosti v rozhraní Gemini:</p>
+
+        <div class="prompt-box" id="promptText"><span class="prompt-section-title">Role a cíl:</span> Jsi profesionální fotograf a retušér specializovaný na architekturu a nemovitosti. Tvým úkolem je upravit přiloženou fotografii do špičkové komerční kvality, jako by šlo o precizně vyvolaný a zpracovaný RAW soubor. Zachovej původní formát (poměr stran) a kompozici.
 
 <span class="prompt-section-title">Krok 1: Geometrie a hrubá stavba</span>
 - Srovnej perspektivu: narovnej svislé i vodorovné linie (srovnání kácících se linií budovy/stěn).
@@ -256,22 +370,43 @@
 - NEMĚŇ ANI NEDEFORMUJ jakýkoliv text, nápisy nebo loga na cedulích, značkách či budovách. Všechny texty musí zůstat v původním znění, čitelné a věrné originálu.
 - NEPŘIDÁVEJ žádné vymyšlené objekty ani neměň architektonickou pravdivost scény.</div>
 
-    <h2>3. Doporučené další kroky</h2>
-    <ul>
-        <li><strong>Otestování na konkrétním případu:</strong> Vyzkoušejte vložit zadání fotografie a ověřte přesnost i kvalitu výstupu.</li>
-        <li><strong>Rozšíření o práci s dokumenty:</strong> Do instrukcí můžete přidat další pravidla pro zpracování nahraných fotografií.</li>
-    </ul>
+        <button class="btn-3d" onclick="copyPrompt()">📋 Kopírovat definici dovednosti do schránky</button>
+        <span id="copyConfirm" style="margin-left: 12px; font-size: 13px; font-weight: 600; color: var(--purple-primary); display: none;">✓ Zkopírováno</span>
+    </section>
+
+    <!-- SEKCE 3: DOPORUČENÉ DALŠÍ KROKY -->
+    <section class="card" id="dalsi-kroky">
+        <h2>3. Doporučené další kroky</h2>
+        <div class="grid-2">
+            <div class="feature-box">
+                <strong>🧪 Otestování na konkrétním případu</strong>
+                <span>Vyzkoušejte vložit zadání reálné fotografie a ověřte přesnost, geometrii i celkovou kvalitu výstupu vygenerovaného dovedností.</span>
+            </div>
+            <div class="feature-box">
+                <strong>📄 Rozšíření o další pravidla úprav</strong>
+                <span>Do instrukcí dovednosti můžete kdykoliv doplnit další specifické požadavky pro retušování exteriérů, interiérů či přípravu podkladů do videa.</span>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        Uživatelská dokumentace k Dovednosti Gemini • Profesionální úprava fotografií nemovitostí
+    </footer>
 </div>
 
 <script>
+    function toggleTheme() {
+        document.body.classList.toggle('dark-mode');
+    }
+
     function copyPrompt() {
-        const promptText = document.getElementById('promptText').innerText.replace('Zkopírovat text', '').trim();
+        const promptText = document.getElementById('promptText').innerText;
         navigator.clipboard.writeText(promptText).then(() => {
-            const btn = document.querySelector('.copy-btn');
-            btn.innerText = 'Zkopírováno!';
+            const confirmEl = document.getElementById('copyConfirm');
+            confirmEl.style.display = 'inline';
             setTimeout(() => {
-                btn.innerText = 'Zkopírovat text';
-            }, 2000);
+                confirmEl.style.display = 'none';
+            }, 2500);
         });
     }
 </script>

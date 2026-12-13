@@ -6,248 +6,360 @@
     <title>Pracovní postup: Vytvoření dokumentu ze šablony v DigiSign</title>
     <style>
         :root {
-            --primary-color: #1a73e8;
-            --primary-hover: #1557b0;
-            --bg-color: #f8f9fa;
-            --card-bg: #ffffff;
-            --text-color: #202124;
-            --text-secondary: #5f6368;
-            --border-color: #dadce0;
-            --code-bg: #f1f3f4;
+            --bg-main: #f4f4f6;
+            --bg-card: #ffffff;
+            --text-main: #18181b;
+            --text-muted: #52525b;
+            --purple-primary: #6b21a8;
+            --purple-hover: #581c87;
+            --purple-light: #f3e8ff;
+            --purple-border: #d8b4fe;
+            --gray-border: #e4e4e7;
+            --shadow-3d: 0 4px 0 #3b0764, 0 6px 12px rgba(0, 0, 0, 0.15);
+            --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.06);
+        }
+
+        body.dark-mode {
+            --bg-main: #09090b;
+            --bg-card: #18181b;
+            --text-main: #f4f4f5;
+            --text-muted: #a1a1aa;
+            --purple-primary: #7e22ce;
+            --purple-hover: #9333ea;
+            --purple-light: #2e1065;
+            --purple-border: #6b21a8;
+            --gray-border: #27272a;
+            --shadow-3d: 0 4px 0 #1e0536, 0 6px 12px rgba(0, 0, 0, 0.4);
+            --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
         }
 
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
             line-height: 1.6;
-            color: var(--text-color);
-            background-color: var(--bg-color);
-            margin: 0;
             padding: 20px;
+            transition: background-color 0.25s, color 0.25s;
         }
 
         .container {
-            max-width: 800px;
+            max-width: 1100px;
             margin: 0 auto;
-            background: var(--card-bg);
-            padding: 40px;
+        }
+
+        /* Hlavička */
+        header {
+            background: var(--bg-card);
+            border: 1px solid var(--gray-border);
+            border-radius: 12px;
+            padding: 24px 30px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-card);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            border-top: 5px solid var(--purple-primary);
+        }
+
+        .header-title h1 {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 4px;
+        }
+
+        .header-title p {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        /* 3D Tlačítka */
+        .btn-3d {
+            background-color: var(--purple-primary);
+            color: #ffffff;
+            border: none;
             border-radius: 8px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24);
-        }
-
-        h1 {
-            color: var(--primary-color);
-            margin-top: 0;
-            font-size: 1.8rem;
-            border-bottom: 2px solid var(--primary-color);
-            padding-bottom: 10px;
-        }
-
-        h2 {
-            color: var(--text-color);
-            font-size: 1.3rem;
-            margin-top: 30px;
-            margin-bottom: 15px;
-        }
-
-        .subtitle {
-            font-size: 1.1rem;
-            color: var(--text-secondary);
-            margin-bottom: 25px;
-        }
-
-        .link-button {
-            display: inline-block;
-            background-color: var(--primary-color);
-            color: white;
-            padding: 10px 20px;
-            text-decoration: none;
-            border-radius: 4px;
-            font-weight: 500;
-            margin-bottom: 30px;
-            transition: background-color 0.2s;
-        }
-
-        .link-button:hover {
-            background-color: var(--primary-hover);
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 30px;
-        }
-
-        th, td {
-            padding: 12px 15px;
-            text-align: left;
-            border-bottom: 1px solid var(--border-color);
-        }
-
-        th {
-            background-color: var(--bg-color);
+            padding: 10px 18px;
+            font-size: 13px;
             font-weight: 600;
-            color: var(--text-color);
+            cursor: pointer;
+            box-shadow: var(--shadow-3d);
+            transition: transform 0.1s, box-shadow 0.1s, background-color 0.2s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
         }
 
-        tr:hover {
-            background-color: #f1f3f4;
+        .btn-3d:hover {
+            background-color: var(--purple-hover);
         }
 
-        .step-number {
+        .btn-3d:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #3b0764, 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Rychlá navigace */
+        .nav-bar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 24px;
+        }
+
+        /* Karty sekcí */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--gray-border);
+            border-radius: 12px;
+            padding: 24px 28px;
+            margin-bottom: 22px;
+            box-shadow: var(--shadow-card);
+        }
+
+        .card h2 {
+            font-size: 19px;
+            color: var(--purple-primary);
+            border-bottom: 2px solid var(--purple-light);
+            padding-bottom: 10px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        body.dark-mode .card h2 {
+            color: #c084fc;
+        }
+
+        p {
+            margin-bottom: 12px;
+            font-size: 14.5px;
+        }
+
+        /* Mřížka prvků */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 16px;
+            margin-top: 12px;
+        }
+
+        .feature-box {
+            background: var(--bg-main);
+            border: 1px solid var(--gray-border);
+            border-left: 4px solid var(--purple-primary);
+            border-radius: 8px;
+            padding: 14px 16px;
+        }
+
+        .feature-box strong {
+            display: block;
+            font-size: 14px;
+            margin-bottom: 4px;
+            color: var(--text-main);
+        }
+
+        .feature-box span {
+            font-size: 13.5px;
+            color: var(--text-muted);
+        }
+
+        /* Kroky postupu */
+        .workflow-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .step-item {
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+            background: var(--bg-main);
+            padding: 14px;
+            border-radius: 8px;
+            border: 1px solid var(--gray-border);
+        }
+
+        .step-num {
+            background: var(--purple-primary);
+            color: #fff;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             font-weight: bold;
-            color: var(--primary-color);
-            text-align: center;
-            width: 50px;
+            font-size: 14px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        /* Zvýrazněný box shrnutí */
+        .summary-card {
+            border: 2px solid var(--purple-primary);
+            background: linear-gradient(180deg, var(--purple-light) 0%, var(--bg-card) 120px);
         }
 
         .prompt-box {
-            background-color: var(--code-bg);
-            border-left: 4px solid var(--primary-color);
-            padding: 15px 20px;
-            border-radius: 0 4px 4px 0;
-            font-family: inherit;
+            background: var(--bg-main);
+            border: 1px dashed var(--purple-primary);
+            border-radius: 8px;
+            padding: 16px;
+            font-family: Consolas, 'Courier New', monospace;
+            font-size: 13px;
             white-space: pre-wrap;
+            margin: 12px 0;
             position: relative;
-            margin-bottom: 30px;
+            color: var(--text-main);
         }
 
-        .copy-btn {
-            position: absolute;
-            top: 10px;
-            right: 10px;
-            background: var(--card-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 4px;
-            padding: 5px 10px;
-            cursor: pointer;
-            font-size: 0.8rem;
-        }
-
-        .copy-btn:hover {
-            background: var(--bg-color);
-        }
-
-        ul {
-            padding-left: 20px;
-        }
-
-        li {
-            margin-bottom: 10px;
-        }
-
-        @media (max-width: 600px) {
-            body {
-                padding: 10px;
-            }
-            .container {
-                padding: 20px;
-            }
-            table, thead, tbody, th, td, tr {
-                display: block;
-            }
-            thead tr {
-                position: absolute;
-                top: -9999px;
-                left: -9999px;
-            }
-            tr {
-                margin-bottom: 15px;
-                border: 1px solid var(--border-color);
-                border-radius: 4px;
-            }
-            td {
-                border: none;
-                position: relative;
-                padding-left: 50%;
-            }
-            td:before {
-                position: absolute;
-                top: 12px;
-                left: 15px;
-                width: 45%;
-                padding-right: 10px;
-                white-space: nowrap;
-                font-weight: bold;
-            }
-            td:nth-of-type(1):before { content: "Krok:"; }
-            td:nth-of-type(2):before { content: "Název:"; }
-            td:nth-of-type(3):before { content: "Popis:"; }
+        footer {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 12.5px;
+            margin-top: 30px;
+            padding-bottom: 20px;
         }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h1>Pracovní postup: Vytvoření dokumentu ze šablony v DigiSign</h1>
-    <p class="subtitle">Kompletní průvodce procesem vytváření, úpravy a odesílání dokumentů k podpisu z připravených šablon.</p>
+    <header>
+        <div class="header-title">
+            <h1>Pracovní postup: Vytvoření dokumentu ze šablony v DigiSign</h1>
+            <p>Kompletní průvodce procesem vytváření, úpravy a odesílání dokumentů k podpisu z připravených šablon</p>
+        </div>
+        <div class="header-actions">
+            <a href="https://www.digisign.cz" target="_blank" class="btn-3d">🌐 Otevřít DigiSign</a>
+            <button class="btn-3d" id="themeToggle" onclick="toggleTheme()">🌓 Přepnout režim (Světlý / Tmavý)</button>
+        </div>
+    </header>
 
-    <a href="https://www.digisign.cz" target="_blank" class="link-button">Otevřít DigiSign (digisign.cz)</a>
+    <nav class="nav-bar">
+        <a href="#postup" class="btn-3d">1. Postup práce krok za krokem</a>
+        <a href="#shrnuti" class="btn-3d">2. Shrnutí klíčových bodů</a>
+        <a href="#dalsi-kroky" class="btn-3d">3. Doporučené další kroky</a>
+    </nav>
 
-    <h2>1. Postup práce krok za krokem</h2>
-    <table>
-        <thead>
-            <tr>
-                <th style="width: 10%;">Krok</th>
-                <th style="width: 30%;">Název kroku</th>
-                <th style="width: 60%;">Popis akce</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <td class="step-number">1</td>
-                <td><strong>Příprava a přihlášení</strong></td>
-                <td>Otevřete webový prohlížeč, přejděte na přihlašovací stránku DigiSign a přihlaste se pomocí svých přihlašovacích údajů (e-mail a heslo).</td>
-            </tr>
-            <tr>
-                <td class="step-number">2</td>
-                <td><strong>Výběr šablony</strong></td>
-                <td>V levém bočním menu nebo na dashboardu klikněte na záložku <strong>Šablony</strong>. Vyhledejte požadovanou šablonu a klikněte na tlačítko <strong>Použít šablonu</strong> (nebo vytvořit dokument).</td>
-            </tr>
-            <tr>
-                <td class="step-number">3</td>
-                <td><strong>Úprava a doplnění údajů</strong></td>
-                <td>Vyplňte proměnné a údaje (jména, částky, termíny). Zkontrolujte obsah smlouvy a upravte pořadí a kontaktní údaje podepisujících osob (signatářů).</td>
-            </tr>
-            <tr>
-                <td class="step-number">4</td>
-                <td><strong>Nastavení procesu podpisu</strong></td>
-                <td>Zvolte pořadí podpisu, upravte doprovodný e-mail s instrukcemi pro podepisující a případně nastavte doplňkové zabezpečení (např. SMS ověření).</td>
-            </tr>
-            <tr>
-                <td class="step-number">5</td>
-                <td><strong>Odeslání dokumentu</strong></td>
-                <td>Klikněte na tlačítko <strong>Odeslat k podpisu</strong>. Systém dokument vygeneruje a odešle e-mailové výzvy všem zúčastněným stranám.</td>
-            </tr>
-            <tr>
-                <td class="step-number">6</td>
-                <td><strong>Sledování stavu (Monitoring)</strong></td>
-                <td>V sekci <strong>Dokumenty</strong> sledujte aktuální stav (otevřeno, podepsáno). V případě potřeby odešlete urgenci. Po dokončení zde stáhněte finální dokument včetně protokolu o podpisu.</td>
-            </tr>
-        </tbody>
-    </table>
+    <!-- SEKCE 1: POSTUP PRÁCE -->
+    <section class="card" id="postup">
+        <h2>1. Postup práce krok za krokem</h2>
+        <p>Kompletní postup od přihlášení do systému DigiSign až po stažení podepsaného dokumentu včetně auditního protokolu:</p>
 
-    <h2>2. Shrnutí klíčových bodů pro efektivní správu</h2>
-    <div class="prompt-box" id="promptText"><button class="copy-btn" onclick="copyPrompt()">Zkopírovat shrnutí</button>Pravidla pro práci se šablonami v DigiSign:
+        <div class="workflow-steps">
+            <div class="step-item">
+                <div class="step-num">1</div>
+                <div>
+                    <strong>Příprava a přihlášení</strong><br>
+                    Otevřete webový prohlížeč, přejděte na přihlašovací stránku DigiSign a přihlaste se pomocí svých přihlašovacích údajů (e-mail a heslo).
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-num">2</div>
+                <div>
+                    <strong>Výběr šablony</strong><br>
+                    V levém bočním menu nebo na dashboardu klikněte na záložku <strong>Šablony</strong>. Vyhledejte požadovanou šablonu a klikněte na tlačítko <strong>Použít šablonu</strong> (nebo vytvořit dokument).
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-num">3</div>
+                <div>
+                    <strong>Úprava a doplnění údajů</strong><br>
+                    Vyplňte proměnné a údaje (jména, částky, termíny). Zkontrolujte obsah smlouvy a upravte pořadí a kontaktní údaje podepisujících osob (signatářů).
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-num">4</div>
+                <div>
+                    <strong>Nastavení procesu podpisu</strong><br>
+                    Zvolte pořadí podpisu, upravte doprovodný e-mail s instrukcemi pro podepisující a případně nastavte doplňkové zabezpečení (např. SMS ověření).
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-num">5</div>
+                <div>
+                    <strong>Odeslání dokumentu</strong><br>
+                    Klikněte na tlačítko <strong>Odeslat k podpisu</strong>. Systém dokument vygeneruje a odešle e-mailové výzvy všem zúčastněným stranám.
+                </div>
+            </div>
+            <div class="step-item">
+                <div class="step-num">6</div>
+                <div>
+                    <strong>Sledování stavu (Monitoring)</strong><br>
+                    V sekci <strong>Dokumenty</strong> sledujte aktuální stav (otevřeno, podepsáno). V případě potřeby odešlete urgenci. Po dokončení zde stáhněte finální dokument včetně protokolu o podpisu.
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SEKCE 2: SHRNUTÍ KLÍČOVÝCH BODŮ -->
+    <section class="card summary-card" id="shrnuti">
+        <h2>2. Shrnutí klíčových bodů pro efektivní správu</h2>
+        <p>Zásady pro bezchybnou a rychlou práci se šablonami a odeslanými dokumenty:</p>
+
+        <div class="prompt-box" id="promptText">Pravidla pro práci se šablonami v DigiSign:
 - Vždy zkontrolujte správnost e-mailových adres a telefonních čísel podepisujících.
 - Využívejte nastavení pořadí podpisů, pokud je nutné dodržet hierarchii schvalování.
 - Sledujte stav odeslaných dokumentů v přehledu a včas využívejte urgence pro zrychlení procesu uzavření smlouvy.</div>
 
-    <h2>3. Doporučené další kroky</h2>
-    <ul>
-        <li><strong>Vytvoření vlastní šablony:</strong> Pokud často používáte specifický typ smlouvy, uložte si jej v DigiSign jako šablonu pro budoucí použití.</li>
-        <li><strong>Kontrola auditu:</strong> Po každém podpisu si ověřte stažení auditního protokolu pro zajištění právní platnosti.</li>
-    </ul>
+        <button class="btn-3d" onclick="copyPrompt()">📋 Kopírovat shrnutí do schránky</button>
+        <span id="copyConfirm" style="margin-left: 12px; font-size: 13px; font-weight: 600; color: var(--purple-primary); display: none;">✓ Zkopírováno</span>
+    </section>
+
+    <!-- SEKCE 3: DOPORUČENÉ DALŠÍ KROKY -->
+    <section class="card" id="dalsi-kroky">
+        <h2>3. Doporučené další kroky</h2>
+        <div class="grid-2">
+            <div class="feature-box">
+                <strong>📝 Vytvoření vlastní šablony</strong>
+                <span>Pokud často používáte specifický typ smlouvy, uložte si jej v DigiSign jako šablonu pro budoucí použití.</span>
+            </div>
+            <div class="feature-box">
+                <strong>🛡️ Kontrola auditu</strong>
+                <span>Po každém podpisu si ověřte stažení auditního protokolu pro zajištění právní platnosti.</span>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        Uživatelská dokumentace • Vytvoření a správa dokumentů v DigiSign
+    </footer>
 </div>
 
 <script>
+    function toggleTheme() {
+        document.body.classList.toggle('dark-mode');
+    }
+
     function copyPrompt() {
-        const promptText = document.getElementById('promptText').innerText.replace('Zkopírovat shrnutí', '').trim();
+        const promptText = document.getElementById('promptText').innerText;
         navigator.clipboard.writeText(promptText).then(() => {
-            const btn = document.querySelector('.copy-btn');
-            btn.innerText = 'Zkopírováno!';
+            const confirmEl = document.getElementById('copyConfirm');
+            confirmEl.style.display = 'inline';
             setTimeout(() => {
-                btn.innerText = 'Zkopírovat text';
-            }, 2000);
+                confirmEl.style.display = 'none';
+            }, 2500);
         });
     }
 </script>

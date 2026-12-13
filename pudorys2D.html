@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editor půdorysu</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script>pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';</script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f5f5; padding: 20px; }
+        .container { max-width: 1400px; margin: 0 auto; background: white; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); padding: 20px; }
+        h1 { color: #333; margin-bottom: 15px; font-size: 22px; }
+        
+        .menu-sections { display: flex; gap: 8px; margin-bottom: 12px; align-items: stretch; }
+        .menu-section { background: #f9f9f9; border: 1px solid #e0e0e0; border-radius: 6px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+        .menu-section.import { flex: 0.9; }
+        .menu-section.appearance { flex: 1.4; }
+        .menu-section.export { flex: 2.2; }
+        .menu-section.edit { flex: 1.6; }
+        
+        .menu-section-title { font-size: 11px; font-weight: bold; color: #666; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #ddd; padding-bottom: 3px; margin-bottom: 1px; }
+        .menu-section-content { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+        .menu-section-content.column { flex-direction: column; align-items: stretch; gap: 8px; }
+        .slider-container.column { flex-direction: column; align-items: stretch; gap: 2px; }
+        
+        button { padding: 6px 12px; background: #4CAF50; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; transition: background 0.2s; white-space: nowrap; }
+        button:hover:not(:disabled) { background: #45a049; }
+        button:disabled { background: #ccc; cursor: not-allowed; }
+        button.secondary { background: #2196F3; }
+        button.secondary:hover:not(:disabled) { background: #0b7dda; }
+        button.warning { background: #ff9800; }
+        button.warning:hover:not(:disabled) { background: #e68900; }
+        button.undo { background: #9c27b0; }
+        button.undo:hover:not(:disabled) { background: #7b1fa2; }
+        button.edit-mode { background: #009688; }
+        button.edit-mode:hover:not(:disabled) { background: #00796b; }
+        button.edit-mode.active { background: #00695c; box-shadow: inset 0 0 0 2px #fff; }
+        button.zoom-btn { padding: 6px 10px; background: #607d8b; font-size: 13px; min-width: 30px; }
+        button.zoom-btn:hover:not(:disabled) { background: #455a64; }
+        button.snap-btn { background: #009688; font-size: 11px; padding: 4px 8px; }
+        button.snap-btn:hover:not(:disabled) { background: #00796b; }
+        button.door-btn { background: #ff9800; font-size: 11px; padding: 4px 8px; margin-top: 4px; }
+        
+        input[type="file"] { display: none; }
+        .file-label { padding: 6px 12px; background: #2196F3; color: white; border-radius: 4px; cursor: pointer; display: inline-block; transition: background 0.2s; font-size: 12px; text-align: center; }
+        .file-label:hover { background: #0b7dda; }
+        .slider-container { display: flex; align-items: center; gap: 5px; font-size: 11px; white-space: nowrap; }
+        input[type="range"] { width: 80px; height: 4px; }
+        input[type="range"].full { width: 100%; }
+        input[type="color"] { width: 30px; height: 24px; border: 1px solid #ddd; border-radius: 4px; cursor: pointer; padding: 1px; }
+        input[type="text"], input[type="number"], select { padding: 4px 6px; border: 1px solid #ddd; border-radius: 4px; font-size: 12px; }
+        input[type="text"] { width: 100%; }
+        input[type="number"] { width: 70px; }
+        
+        .canvas-container { position: relative; border: 2px solid #ddd; border-radius: 4px; overflow: hidden; display: inline-block; background: #fafafa; width: 100%; height: 600px; background-image: linear-gradient(45deg, #f0f0f0 25%, transparent 25%), linear-gradient(-45deg, #f0f0f0 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #f0f0f0 75%), linear-gradient(-45deg, transparent 75%, #f0f0f0 75%); background-size: 20px 20px; background-position: 0 0, 0 10px, 10px -10px, -10px 0; }
+        canvas { display: block; cursor: default; transform-origin: 0 0; }
+        canvas.edit-cursor { cursor: default; }
+        canvas.add-cursor { cursor: crosshair; }
+        canvas.panning { cursor: grabbing !important; }
+        
+        .info { margin-top: 12px; padding: 8px; background: #e3f2fd; border-radius: 4px; font-size: 13px; color: #1976d2; }
+        .mode-indicator { padding: 3px 8px; background: #009688; color: white; border-radius: 4px; font-size: 11px; font-weight: bold; margin-left: auto; }
+        
+        .wall-type-selector { display: flex; gap: 3px; align-items: center; flex-wrap: wrap; }
+        .wall-type-btn { padding: 4px 10px; border: 2px solid #ddd; background: white; color: #333; border-radius: 4px; cursor: pointer; font-size: 11px; transition: all 0.2s; }
+        .wall-type-btn:hover { border-color: #2196F3; }
+        .wall-type-btn.active { background: #2196F3; color: white; border-color: #2196F3; }
+        
+        .separator { width: 1px; height: 20px; background: #ddd; margin: 0 3px; }
+        .shortcuts { font-size: 11px; color: #777; margin-top: 8px; }
+        .shortcuts kbd { background: #eee; padding: 2px 5px; border-radius: 3px; border: 1px solid #ccc; font-family: monospace; font-size: 10px; }
+        
+        .zoom-controls { position: absolute; bottom: 10px; right: 10px; background: rgba(255,255,255,0.95); border: 1px solid #ccc; border-radius: 6px; padding: 4px; display: flex; align-items: center; gap: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); z-index: 10; }
+        .zoom-controls span { font-size: 12px; font-weight: 600; color: #555; min-width: 35px; text-align: center; }
+        
+        .wall-info-popup { position: absolute; background: white; border: 2px solid #2196F3; border-radius: 6px; padding: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); z-index: 20; display: none; min-width: 200px; font-size: 12px; }
+        .wall-info-popup label { font-size: 11px; color: #555; display: block; margin-bottom: 3px; }
+        .wall-info-popup input { width: 100%; margin-bottom: 5px; }
+        .wall-info-popup button { padding: 4px 8px; font-size: 11px; margin-right: 3px; }
+        .wall-info-popup .close-btn { position: absolute; top: 4px; right: 8px; cursor: pointer; color: #999; font-size: 16px; }
+        
+        .room-areas { margin-top: 12px; padding: 10px; background: #f5f5f5; border-radius: 6px; display: none; }
+        .room-areas h3 { font-size: 13px; margin-bottom: 6px; color: #333; }
+        .room-areas table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        .room-areas th, .room-areas td { padding: 4px 8px; text-align: left; border-bottom: 1px solid #ddd; }
+        .room-areas th { background: #e8e8e8; font-weight: 600; }
+        .room-areas .total { font-weight: bold; background: #e3f2fd; }
+        .room-areas .toggle-row { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; flex-wrap: wrap; }
+        .room-areas .toggle-item { display: flex; align-items: center; gap: 5px; }
+        .room-areas .toggle-row label { cursor: pointer; font-size: 12px; white-space: nowrap; font-weight: 500; }
+
+        .export-section { width: 100%; }
+        .export-row { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap; }
+        .export-row.full-width { flex-direction: column; align-items: stretch; gap: 2px; margin-bottom: 6px; }
+        .export-row label { font-size: 11px; color: #555; white-space: nowrap; }
+        .export-divider { height: 1px; background: #ddd; margin: 4px 0; }
+        .radio-group { display: flex; gap: 8px; }
+        .radio-group label { cursor: pointer; font-size: 11px; display: flex; align-items: center; gap: 3px; white-space: nowrap; }
+        .export-btn { width: 100%; margin-top: 6px; padding: 8px; font-size: 13px; font-weight: 500; }
+        
+        #helpTooltip { position: fixed; background: #2c3e50; color: #ffffff; padding: 10px 14px; border-radius: 8px; font-size: 12.5px; max-width: 260px; pointer-events: none; z-index: 10000; box-shadow: 0 6px 16px rgba(0,0,0,0.3); opacity: 0; transition: opacity 0.15s ease; line-height: 1.5; border: 1px solid rgba(255,255,255,0.15); }
+        #helpTooltip.visible { opacity: 1; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏠 Editor půdorysu</h1>
+        
+        <div class="menu-sections">
+            <div class="menu-section import">
+                <div class="menu-section-title">📥 Import</div>
+                <div class="menu-section-content column">
+                    <label for="fileInput" class="file-label" data-tooltip="Načtěte podklad ve formátu JPG, PNG, BMP nebo PDF.">📁 Načíst (IMG/PDF)</label>
+                    <input type="file" id="fileInput" accept="image/*,.pdf">
+                    <div class="slider-container column">
+                        <label style="text-align: center;">Práh tmavosti: <span id="thresholdValue">200</span></label>
+                        <input type="range" id="thresholdSlider" min="50" max="250" value="200" class="full" data-tooltip="Nastavuje citlivost detekce zdí.">
+                    </div>
+                    <div class="slider-container column">
+                        <label style="text-align: center;">Tolerance sloučení: <span id="mergeDistValue">15</span></label>
+                        <input type="range" id="mergeDistSlider" min="5" max="50" value="15" class="full" data-tooltip="Vzdálenost pro sloučení rovnoběžných čar.">
+                    </div>
+                    <div class="slider-container column">
+                        <label style="text-align: center;">Min. tloušťka čáry (px): <span id="minThicknessValue">2</span></label>
+                        <input type="range" id="minThicknessSlider" min="1" max="10" value="2" class="full" data-tooltip="Ignoruje čáry tenčí než nastavená hodnota při detekci.">
+                    </div>
+                    <div style="display: flex; gap: 8px; width: 100%;">
+                        <button id="detectBtn" disabled style="flex: 1;" data-tooltip="Spustí detekci tmavých čar.">🔍 Detekovat zdi</button>
+                        <button id="clearImageBtn" class="warning" disabled style="flex: 1;" data-tooltip="Odstraní pouze podklad.">🗑️ Smazat podklad</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="menu-section appearance">
+                <div class="menu-section-title">🎨 Vzhled</div>
+                <div class="menu-section-content">
+                    <label style="font-size:11px; white-space: nowrap;">Barva typu:</label>
+                    <input type="color" id="wallColorPicker" value="#1565C0" data-tooltip="Barva aktuálního typu v editoru.">
+                    <label style="font-size:11px; white-space: nowrap;">Průhlednost:</label>
+                    <input type="range" id="wallAlphaSlider" min="10" max="100" value="100" style="width:70px;" data-tooltip="Průhlednost prvků v editoru.">
+                    <span id="wallAlphaValue" style="font-size:11px;">100%</span>
+                    <div class="separator"></div>
+                    <div class="slider-container">
+                        <label>Min.délka:</label><input type="range" id="minLengthSlider" min="20" max="200" value="50" data-tooltip="Filtrace krátkých úseček."><span id="minLengthValue">50</span>
+                    </div>
+                    <div class="slider-container">
+                        <label>Š.vnější:</label><input type="range" id="externalWidthSlider" min="2" max="20" value="8" data-tooltip="Tloušťka vnějších zdí."><span id="externalWidthValue">8</span>
+                    </div>
+                    <div class="slider-container">
+                        <label>Š.vnitřní:</label><input type="range" id="internalWidthSlider" min="2" max="20" value="5" data-tooltip="Tloušťka vnitřních prvků."><span id="internalWidthValue">5</span>
+                    </div>
+                    <div class="separator"></div>
+                    <div class="slider-container">
+                        <label>Otočení (°):</label>
+                        <input type="number" id="rotationInput" value="0" min="-10" max="10" step="0.1" data-tooltip="Pootočení podkladu (-10° až +10°).">
+                    </div>
+                    <div class="separator"></div>
+                    <div class="slider-container">
+                        <input type="checkbox" id="gridCheckbox" data-tooltip="Mřížka 100 cm při kalibraci.">
+                        <label for="gridCheckbox" style="font-size:11px; cursor: help;" data-tooltip="Zobrazí mřížku v cm.">Mřížka (cm)</label>
+                    </div>
+                    <div class="separator"></div>
+                    <div class="slider-container">
+                        <label style="font-size:11px; cursor: help;" data-tooltip="Bubliny nápovědy při najetí myší.">
+                            <input type="checkbox" id="enableHelp"> Zapnout nápovědu
+                        </label>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="menu-section export">
+                <div class="menu-section-title">📤 Export</div>
+                <div class="menu-section-content export-section">
+                    <div class="export-row full-width">
+                        <label for="drawingName" data-tooltip="Název v záhlaví exportu.">Název výkresu:</label>
+                        <input type="text" id="drawingName" value="Orientační půdorys nemovitosti" placeholder="Název souboru">
+                    </div>
+                    <div class="export-divider"></div>
+                    <div class="export-row">
+                        <input type="checkbox" id="exportLabels" checked data-tooltip="Exportuje názvy místností.">
+                        <label for="exportLabels">Popisy místností</label>
+                        <input type="checkbox" id="exportAreas" data-tooltip="Exportuje výměry v m².">
+                        <label for="exportAreas">Rozlohy</label>
+                        <div class="separator"></div>
+                        <label>Velikost písma:</label>
+                        <input type="number" id="exportFontSize" value="16" min="10" max="50" style="width:45px;" data-tooltip="Velikost textu v exportu."> px
+                    </div>
+                    <div class="export-divider"></div>
+                    <div class="export-row">
+                        <label style="margin-right: 5px;">Formát plátna:</label>
+                        <div class="radio-group">
+                            <label><input type="radio" name="aspectRatio" value="4:3" checked data-tooltip="1600×1200 px"> 4:3</label>
+                            <label><input type="radio" name="aspectRatio" value="16:9" data-tooltip="1920×1080 px"> 16:9</label>
+                        </div>
+                    </div>
+                    <div class="export-divider"></div>
+                    <div class="export-row">
+                        <label style="margin-right: 5px;">Formát souboru:</label>
+                        <div class="radio-group">
+                            <label><input type="radio" name="fileFormat" value="png" checked data-tooltip="Bezztrátový."> PNG</label>
+                            <label><input type="radio" name="fileFormat" value="jpg" data-tooltip="Komprimovaný."> JPG</label>
+                        </div>
+                    </div>
+                    <div class="export-divider"></div>
+                    <div class="export-row">
+                        <input type="checkbox" id="exportBg" data-tooltip="Zachová podklad v exportu.">
+                        <label for="exportBg">Tisknout podklad</label>
+                        <input type="checkbox" id="exportCircles" data-tooltip="Zelené kruhy místností.">
+                        <label for="exportCircles">Tisknout kruhy</label>
+                        <div class="separator"></div>
+                        <input type="checkbox" id="exportRotate" data-tooltip="Otočí export o 90°.">
+                        <label for="exportRotate">Otočit 90°</label>
+                        <div class="separator"></div>
+                        <label>Barva:</label>
+                        <input type="color" id="exportColorPicker" value="#000000" data-tooltip="Jednotná barva prvků v exportu.">
+                        <label>Průhl.:</label>
+                        <input type="range" id="exportAlphaSlider" min="10" max="100" value="100" style="width:60px;" data-tooltip="Průhlednost zdí v exportu.">
+                        <span id="exportAlphaValue" style="font-size:11px;">100%</span>
+                    </div>
+                    <button id="saveBtn" class="export-btn" data-tooltip="Vygeneruje a stáhne obrázek.">💾 Exportovat obrázek</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="menu-section edit" style="width: 100%; margin-bottom: 10px;">
+            <div class="menu-section-title">✏️ Úprava</div>
+            <div class="menu-section-content">
+                <button id="addBtn" class="secondary" style="padding:4px 8px;" data-tooltip="Režim přidávání.">➕ Přidat</button>
+                <button id="editBtn" class="edit-mode active" style="padding:4px 8px;" data-tooltip="Režim výběru a úpravy.">✋ Uprav</button>
+                <button id="clearBtn" style="padding:4px 8px;" data-tooltip="Vymaže všechny prvky.">🧹 Vymazat</button>
+                <div style="flex-grow: 1;"></div>
+                <button id="undoBtn" class="undo" disabled style="padding:4px 8px;" data-tooltip="Vrátí poslední změnu.">↶ Zpět</button>
+            </div>
+            <div class="separator" style="width:100%; margin: 4px 0;"></div>
+            <div class="wall-type-selector">
+                <button class="wall-type-btn active" data-type="wall-external" data-tooltip="Vnější obvodové zdi.">Vnější zeď</button>
+                <button class="wall-type-btn" data-type="wall-internal" data-tooltip="Vnitřní příčky.">Vnitřní zeď</button>
+                <button class="wall-type-btn" data-type="window" data-tooltip="Okna s automatickým zarovnáním.">Okno</button>
+                <button class="wall-type-btn" data-type="door" data-tooltip="Dveře s obloukem 90°.">Dveře</button>
+                <button class="wall-type-btn" data-type="stairs" data-tooltip="Schody: 1. šířka (2 body), 2. délka/směr nahoru (3. bod).">Schody</button>
+                <button class="wall-type-btn" data-type="railing" data-tooltip="Zábradlí: klikněte na začátek a konec.">Zábradlí</button>
+                <button class="wall-type-btn" data-type="skylight" data-tooltip="Střešní okno: klikněte na protější rohy.">Střešní okno</button>
+            </div>
+            <div class="mode-indicator" id="modeIndicator">Režim: Uprav</div>
+        </div>
+        
+        <div class="canvas-container" id="canvasContainer">
+            <canvas id="canvas" width="1200" height="800"></canvas>
+            <div class="zoom-controls">
+                <button id="zoomInBtn" class="zoom-btn" title="Přiblížit" data-tooltip="Přiblíží plátno.">➕</button>
+                <span id="zoomLevel">100%</span>
+                <button id="zoomOutBtn" class="zoom-btn" title="Oddálit" data-tooltip="Oddálí plátno.">➖</button>
+                <div class="separator" style="height:16px;"></div>
+                <button id="centerBtn" class="zoom-btn" title="Vycentrovat" data-tooltip="Vycentruje obsah.">🎯</button>
+            </div>
+            <div class="wall-info-popup" id="wallInfoPopup">
+                <span class="close-btn" onclick="closeWallPopup()">✕</span>
+                <label>Délka zdi (cm):</label>
+                <input type="number" id="wallLengthCm" placeholder="Např. 500" min="10" step="10" data-tooltip="Zadejte skutečnou délku pro kalibraci.">
+                <button id="applyLengthBtn" style="background:#2196F3;" data-tooltip="Potvrdí kalibraci a vypočítá plochy.">✓ Potvrdit</button>
+                <button id="toggleExtBtn" style="background:#ff9800;" data-tooltip="Přepne typ zdi.">🏠 Vnější/Vnitřní</button>
+                <div id="doorDirectionBtns" style="display:none; margin-top:5px;">
+                    <label>Strana otevírání:</label>
+                    <button class="door-btn" id="doorLeftBtn">◀ Levé</button>
+                    <button class="door-btn" id="doorRightBtn">Pravé ▶</button>
+                </div>
+                <div id="snapButtons" style="display:flex; gap:4px; margin-top:5px; border-top:1px solid #eee; padding-top:5px;">
+                    <button class="snap-btn" id="popupSnapHBtn" data-tooltip="Zarovná prvek vodorovně.">═ Vodorovně</button>
+                    <button class="snap-btn" id="popupSnapVBtn" data-tooltip="Zarovná prvek svisle.">║ Svisle</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="info" id="info">Načtěte obrázek nebo PDF. <b>Kolečko</b> = zoom, <b>Levé na pozadí</b> = posun, <b>Levé na prvek</b> = výběr nebo přesun (mazání klávesou Delete).</div>
+        
+        <div class="room-areas" id="roomAreas">
+            <div class="toggle-row">
+                <div class="toggle-item">
+                    <input type="checkbox" id="showRoomNames" checked onchange="render()" data-tooltip="Zobrazí názvy místností přímo v plátně.">
+                    <label for="showRoomNames">Zobrazit místnosti (názvy)</label>
+                </div>
+                <div class="toggle-item">
+                    <input type="checkbox" id="showAreas" onchange="render()" data-tooltip="Zobrazí plochy místností v m² přímo v plátně.">
+                    <label for="showAreas">Zobrazit plochy (m²)</label>
+                </div>
+            </div>
+            <h3>📐 Seznam a plochy místností (kliknutím na název jej přejmenujete)</h3>
+            <table>
+                <thead><tr><th>Název místnosti</th><th>Plocha (m²)</th></tr></thead>
+                <tbody id="areasTable"></tbody>
+            </table>
+        </div>
+        
+        <div class="shortcuts">Klávesové zkratky: <kbd>Delete</kbd> smazat vybraný prvek | <kbd>Ctrl+Z</kbd> zpět | <kbd>Esc</kbd> zrušit | <kbd>E</kbd> přepnout Uprav/Přidat</div>
+    </div>
+
+    <div id="helpTooltip"></div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const canvasContainer = document.getElementById('canvasContainer');
+        const ctx = canvas.getContext('2d');
+        const fileInput = document.getElementById('fileInput');
+        const clearImageBtn = document.getElementById('clearImageBtn');
+        const detectBtn = document.getElementById('detectBtn');
+        const addBtn = document.getElementById('addBtn');
+        const editBtn = document.getElementById('editBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const undoBtn = document.getElementById('undoBtn');
+        const saveBtn = document.getElementById('saveBtn');
+        const popupSnapHBtn = document.getElementById('popupSnapHBtn');
+        const popupSnapVBtn = document.getElementById('popupSnapVBtn');
+        const gridCheckbox = document.getElementById('gridCheckbox');
+        const doorDirectionBtns = document.getElementById('doorDirectionBtns');
+        const doorLeftBtn = document.getElementById('doorLeftBtn');
+        const doorRightBtn = document.getElementById('doorRightBtn');
+        const minThicknessSlider = document.getElementById('minThicknessSlider');
+        const minThicknessValue = document.getElementById('minThicknessValue');
+        
+        const thresholdSlider = document.getElementById('thresholdSlider');
+        const thresholdValue = document.getElementById('thresholdValue');
+        const minLengthSlider = document.getElementById('minLengthSlider');
+        const minLengthValue = document.getElementById('minLengthValue');
+        const mergeDistSlider = document.getElementById('mergeDistSlider');
+        const mergeDistValue = document.getElementById('mergeDistValue');
+        const externalWidthSlider = document.getElementById('externalWidthSlider');
+        const externalWidthValue = document.getElementById('externalWidthValue');
+        const internalWidthSlider = document.getElementById('internalWidthSlider');
+        const internalWidthValue = document.getElementById('internalWidthValue');
+        const wallColorPicker = document.getElementById('wallColorPicker');
+        const wallAlphaSlider = document.getElementById('wallAlphaSlider');
+        const wallAlphaValue = document.getElementById('wallAlphaValue');
+        const drawingName = document.getElementById('drawingName');
+        const exportFontSize = document.getElementById('exportFontSize');
+        const rotationInput = document.getElementById('rotationInput');
+        const exportBg = document.getElementById('exportBg');
+        const exportCircles = document.getElementById('exportCircles');
+        const exportRotate = document.getElementById('exportRotate');
+        const exportLabels = document.getElementById('exportLabels');
+        const exportAreas = document.getElementById('exportAreas');
+        const wallLengthCm = document.getElementById('wallLengthCm');
+        const applyLengthBtn = document.getElementById('applyLengthBtn');
+        const toggleExtBtn = document.getElementById('toggleExtBtn');
+        const wallInfoPopup = document.getElementById('wallInfoPopup');
+        const modeIndicator = document.getElementById('modeIndicator');
+        const info = document.getElementById('info');
+        const zoomLevel = document.getElementById('zoomLevel');
+        const zoomInBtn = document.getElementById('zoomInBtn');
+        const zoomOutBtn = document.getElementById('zoomOutBtn');
+        const centerBtn = document.getElementById('centerBtn');
+        const wallTypeBtns = document.querySelectorAll('.wall-type-btn');
+        const roomAreasDiv = document.getElementById('roomAreas');
+        const showRoomNamesCheckbox = document.getElementById('showRoomNames');
+        const showAreasCheckbox = document.getElementById('showAreas');
+        const areasTable = document.getElementById('areasTable');
+        const exportColorPicker = document.getElementById('exportColorPicker');
+        const exportAlphaSlider = document.getElementById('exportAlphaSlider');
+        const exportAlphaValue = document.getElementById('exportAlphaValue');
+        const enableHelp = document.getElementById('enableHelp');
+        const helpTooltip = document.getElementById('helpTooltip');
+
+        let loadedImg = null;
+        let originalImage = null;
+        let walls = [];
+        let selectedWall = null;
+        let selectedPoint = null;
+        let isDragging = false;
+        let hasMovedDuringDrag = false;
+        let isAddingWall = false;
+        let isEditMode = true;
+        let newWallPoints = [];
+        let mouseX = 0, mouseY = 0;
+        let currentWallType = 'wall-external';
+        
+        let history = [];
+        const MAX_HISTORY = 50;
+        let viewScale = 1, viewOffsetX = 0, viewOffsetY = 0, isPanning = false, panStartX = 0, panStartY = 0;
+        let cmPerPixel = 1;
+        let calibrated = false;
+        let isHelpEnabled = false;
+        
+        let currentRooms = [];
+        let roomNameMap = {}; 
+
+        const wallStyles = {
+            'wall-external': { color: '#1565C0', alpha: 1.0 },
+            'wall-internal': { color: '#388E3C', alpha: 1.0 },
+            'window': { color: '#2196F3', alpha: 1.0 },
+            'door': { color: '#4CAF50', alpha: 1.0 },
+            'stairs': { color: '#795548', alpha: 1.0 },
+            'railing': { color: '#9C27B0', alpha: 1.0 },
+            'skylight': { color: '#00BCD4', alpha: 1.0 }
+        };
+
+        enableHelp.addEventListener('change', (e) => { isHelpEnabled = e.target.checked; if (!isHelpEnabled) helpTooltip.classList.remove('visible'); });
+        function setupTooltips() {
+            document.querySelectorAll('[data-tooltip]').forEach(el => {
+                el.addEventListener('mouseenter', () => {
+                    if (isHelpEnabled) {
+                        helpTooltip.textContent = el.dataset.tooltip;
+                        helpTooltip.classList.add('visible');
+                    }
+                });
+                el.addEventListener('mousemove', (e) => {
+                    if (isHelpEnabled) {
+                        let left = e.clientX + 15, top = e.clientY + 15;
+                        const rect = helpTooltip.getBoundingClientRect();
+                        if (left + rect.width > window.innerWidth - 10) left = e.clientX - rect.width - 15;
+                        if (top + rect.height > window.innerHeight - 10) top = e.clientY - rect.height - 15;
+                        helpTooltip.style.left = left + 'px';
+                        helpTooltip.style.top = top + 'px';
+                    }
+                });
+                el.addEventListener('mouseleave', () => {
+                    if (isHelpEnabled) helpTooltip.classList.remove('visible');
+                });
+            });
+        }
+        setupTooltips();
+
+        wallTypeBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                wallTypeBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentWallType = btn.dataset.type;
+                wallColorPicker.value = wallStyles[currentWallType].color;
+                wallAlphaSlider.value = Math.round(wallStyles[currentWallType].alpha * 100);
+                wallAlphaValue.textContent = wallAlphaSlider.value + '%';
+            });
+        });
+
+        wallColorPicker.addEventListener('input', (e) => { wallStyles[currentWallType].color = e.target.value; render(); });
+        wallAlphaSlider.addEventListener('input', (e) => { wallStyles[currentWallType].alpha = parseInt(e.target.value) / 100; wallAlphaValue.textContent = e.target.value + '%'; render(); });
+        exportAlphaSlider.addEventListener('input', (e) => { exportAlphaValue.textContent = e.target.value + '%'; });
+        thresholdSlider.addEventListener('input', (e) => { thresholdValue.textContent = e.target.value; });
+        minLengthSlider.addEventListener('input', (e) => { minLengthValue.textContent = e.target.value; });
+        mergeDistSlider.addEventListener('input', (e) => { mergeDistValue.textContent = e.target.value; });
+        minThicknessSlider.addEventListener('input', (e) => { minThicknessValue.textContent = e.target.value; });
+        externalWidthSlider.addEventListener('input', (e) => { externalWidthValue.textContent = e.target.value; render(); calculateRoomAreas(); });
+        internalWidthSlider.addEventListener('input', (e) => { internalWidthValue.textContent = e.target.value; render(); calculateRoomAreas(); });
+        gridCheckbox.addEventListener('change', () => render());
+
+        // Propojení přepínačů v sekci Export s přepočtem místností a náhledem v editoru
+        exportLabels.addEventListener('change', () => {
+            showRoomNamesCheckbox.checked = exportLabels.checked;
+            if (currentRooms.length === 0 && walls.length > 0) calculateRoomAreas();
+            else render();
+        });
+
+        exportAreas.addEventListener('change', () => {
+            showAreasCheckbox.checked = exportAreas.checked;
+            if (exportAreas.checked && !calibrated) {
+                updateInfo('⚠️ Pro výpočet rozloh v m² nejprve klikněte na zeď a zadejte její skutečnou délku (kalibrace).');
+            }
+            if (currentRooms.length === 0 && walls.length > 0) calculateRoomAreas();
+            else render();
+        });
+
+        rotationInput.addEventListener('change', () => applyManualRotation(false));
+        rotationInput.addEventListener('blur', () => applyManualRotation(false));
+
+        function applyManualRotation(resetWalls = false) {
+            if (!loadedImg) return;
+            const angleDeg = parseFloat(rotationInput.value) || 0;
+            const angleRad = angleDeg * Math.PI / 180;
+            const w = loadedImg.width, h = loadedImg.height;
+            const sin = Math.abs(Math.sin(angleRad)), cos = Math.abs(Math.cos(angleRad));
+            const rotW = Math.ceil(w * cos + h * sin);
+            const rotH = Math.ceil(w * sin + h * cos);
+            const tmpCanvas = document.createElement('canvas');
+            tmpCanvas.width = rotW; tmpCanvas.height = rotH;
+            const tCtx = tmpCanvas.getContext('2d');
+            tCtx.translate(rotW/2, rotH/2);
+            tCtx.rotate(angleRad);
+            tCtx.drawImage(loadedImg, -w/2, -h/2);
+            const maxWidth = 1200, maxHeight = 800;
+            let finalW = rotW, finalH = rotH;
+            if (finalW > maxWidth) { finalH = (finalH * maxWidth) / finalW; finalW = maxWidth; }
+            if (finalH > maxHeight) { finalW = (finalW * maxHeight) / finalH; finalH = maxHeight; }
+            canvas.width = finalW; canvas.height = finalH;
+            ctx.drawImage(tmpCanvas, 0, 0, rotW, rotH, 0, 0, finalW, finalH);
+            originalImage = ctx.getImageData(0, 0, finalW, finalH);
+            if (resetWalls) {
+                walls = [];
+                currentRooms = [];
+                selectedWall = null;
+                centerCanvas();
+            }
+            render();
+            updateInfo(`Obrázek nastaven na ${angleDeg.toFixed(1)}°.`);
+        }
+
+        function updateTransform() { canvas.style.transform = `translate(${viewOffsetX}px, ${viewOffsetY}px) scale(${viewScale})`; zoomLevel.textContent = Math.round(viewScale * 100) + '%'; }
+        function centerCanvas() { const r = canvasContainer.getBoundingClientRect(); viewScale = Math.min(r.width / canvas.width, r.height / canvas.height) * 0.95; viewOffsetX = (r.width - canvas.width * viewScale) / 2; viewOffsetY = (r.height - canvas.height * viewScale) / 2; updateTransform(); }
+        function getMousePos(e) { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) / viewScale, y: (e.clientY - r.top) / viewScale }; }
+        setTimeout(centerCanvas, 100);
+
+        zoomInBtn.addEventListener('click', () => { viewScale = Math.min(10, viewScale * 1.25); const r = canvasContainer.getBoundingClientRect(); const cx = r.width/2, cy = r.height/2; viewOffsetX = cx - (cx - viewOffsetX) * 1.25; viewOffsetY = cy - (cy - viewOffsetY) * 1.25; updateTransform(); });
+        zoomOutBtn.addEventListener('click', () => { viewScale = Math.max(0.1, viewScale * 0.8); const r = canvasContainer.getBoundingClientRect(); const cx = r.width/2, cy = r.height/2; viewOffsetX = cx - (cx - viewOffsetX) * 0.8; viewOffsetY = cy - (cy - viewOffsetY) * 0.8; updateTransform(); });
+        centerBtn.addEventListener('click', centerCanvas);
+
+        canvasContainer.addEventListener('wheel', (e) => { e.preventDefault(); const r = canvas.getBoundingClientRect(); const mx = e.clientX - r.left, my = e.clientY - r.top; const delta = e.deltaY > 0 ? 0.9 : 1.1; const old = viewScale; viewScale = Math.max(0.1, Math.min(10, viewScale * delta)); viewOffsetX = mx - (mx - viewOffsetX) * (viewScale / old); viewOffsetY = my - (my - viewOffsetY) * (viewScale / old); updateTransform(); }, { passive: false });
+
+        canvas.addEventListener('mousedown', (e) => {
+            if (e.button === 1) {
+                isPanning = true; panStartX = e.clientX - viewOffsetX; panStartY = e.clientY - viewOffsetY;
+                canvas.classList.add('panning'); canvas.style.cursor = 'grabbing'; e.preventDefault(); return;
+            }
+            if (e.button === 0) {
+                const handled = handleCanvasClick(e);
+                if (!handled && isEditMode) {
+                    isPanning = true; panStartX = e.clientX - viewOffsetX; panStartY = e.clientY - viewOffsetY;
+                    canvas.classList.add('panning'); canvas.style.cursor = 'grabbing';
+                }
+            }
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (isPanning) { viewOffsetX = e.clientX - panStartX; viewOffsetY = e.clientY - panStartY; updateTransform(); return; }
+            const pos = getMousePos(e);
+            mouseX = pos.x; mouseY = pos.y;
+            if (isDragging && selectedWall !== null) {
+                if (!hasMovedDuringDrag) {
+                    saveHistory();
+                    hasMovedDuringDrag = true;
+                }
+                closeWallPopup();
+                const w = walls[selectedWall];
+                if (selectedPoint === 'start') {
+                    w.x1 = pos.x; w.y1 = pos.y;
+                } else if (selectedPoint === 'end') {
+                    w.x2 = pos.x; w.y2 = pos.y;
+                } else if (selectedPoint === 'open') {
+                    if (w.type === 'stairs') {
+                        w.x3 = pos.x; w.y3 = pos.y;
+                    } else if (w.type === 'door') {
+                        const dx = w.x2 - w.x1, dy = w.y2 - w.y1;
+                        const cross = dx * (pos.y - w.y1) - dy * (pos.x - w.x1);
+                        w.doorSide = cross >= 0 ? 'left' : 'right';
+                        const len = Math.hypot(dx, dy);
+                        const ang = Math.atan2(dy, dx);
+                        const openAng = ang + (w.doorSide === 'left' ? Math.PI/2 : -Math.PI/2);
+                        w.openX = w.x1 + len * Math.cos(openAng);
+                        w.openY = w.y1 + len * Math.sin(openAng);
+                    }
+                } else if (selectedPoint === 'move') {
+                    const dx = pos.x - w._dx, dy = pos.y - w._dy;
+                    w.x1 = w._ox1 + dx; w.y1 = w._oy1 + dy;
+                    w.x2 = w._ox2 + dx; w.y2 = w._oy2 + dy;
+                    if (w.x3 !== undefined) { w.x3 = w._ox3 + dx; w.y3 = w._oy3 + dy; }
+                    if (w.openX !== undefined) { w.openX = w._oox + dx; w.openY = w._ooy + dy; }
+                }
+                render();
+            } else if (isAddingWall) {
+                render();
+            }
+        });
+
+        window.addEventListener('mouseup', (e) => {
+            if (isPanning) {
+                isPanning = false; canvas.classList.remove('panning');
+                canvas.style.cursor = isEditMode ? 'default' : 'crosshair';
+            }
+            if (isDragging) {
+                isDragging = false;
+                if (hasMovedDuringDrag) {
+                    fixWallIntersections();
+                    calculateRoomAreas();
+                }
+                if (selectedWall !== null && walls[selectedWall]) {
+                    showWallPopup(walls[selectedWall]);
+                }
+                hasMovedDuringDrag = false;
+                render();
+            }
+        });
+
+        function handleCanvasClick(e) {
+            const pos = getMousePos(e);
+            closeWallPopup();
+            if (isAddingWall) {
+                newWallPoints.push(pos);
+                const req = currentWallType === 'door' || currentWallType === 'stairs' ? 3 : 2;
+                if (newWallPoints.length < req) {
+                    updateInfo(currentWallType === 'stairs' ? (newWallPoints.length === 1 ? 'Schody: klikněte na druhý konec šířky.' : 'Schody: klikněte pro délku a směr nahoru.') : (currentWallType === 'door' ? (newWallPoints.length === 1 ? 'Dveře: klikněte na konec (šířka).' : 'Dveře: klikněte na stranu otevření.') : 'Klikněte na druhý bod.'));
+                    render();
+                    return true;
+                }
+                saveHistory();
+                if (currentWallType === 'door') {
+                    walls.push(placeDoor(newWallPoints[0], newWallPoints[1], newWallPoints[2]));
+                } else if (currentWallType === 'window') {
+                    const win = placeWindow(newWallPoints[0], newWallPoints[1]);
+                    walls.push({ x1: win.x1, y1: win.y1, x2: win.x2, y2: win.y2, type: 'window' });
+                } else if (currentWallType === 'stairs') {
+                    walls.push({ x1: newWallPoints[0].x, y1: newWallPoints[0].y, x2: newWallPoints[1].x, y2: newWallPoints[1].y, x3: newWallPoints[2].x, y3: newWallPoints[2].y, type: 'stairs' });
+                } else if (currentWallType === 'railing') {
+                    walls.push({ x1: newWallPoints[0].x, y1: newWallPoints[0].y, x2: newWallPoints[1].x, y2: newWallPoints[1].y, type: 'railing' });
+                } else if (currentWallType === 'skylight') {
+                    walls.push({ x1: newWallPoints[0].x, y1: newWallPoints[0].y, x2: newWallPoints[1].x, y2: newWallPoints[1].y, type: 'skylight' });
+                } else {
+                    walls.push({ x1: newWallPoints[0].x, y1: newWallPoints[0].y, x2: newWallPoints[1].x, y2: newWallPoints[1].y, type: currentWallType });
+                }
+                newWallPoints = [];
+                fixWallIntersections();
+                calculateRoomAreas();
+                render();
+                updateInfo('Prvek přidán.');
+                return true;
+            }
+            if (isEditMode) {
+                for (let i = 0; i < walls.length; i++) {
+                    const w = walls[i];
+                    if (Math.hypot(pos.x - w.x1, pos.y - w.y1) < 8) { selectedWall = i; selectedPoint = 'start'; isDragging = true; hasMovedDuringDrag = false; render(); return true; }
+                    if (Math.hypot(pos.x - w.x2, pos.y - w.y2) < 8) { selectedWall = i; selectedPoint = 'end'; isDragging = true; hasMovedDuringDrag = false; render(); return true; }
+                    if (w.type === 'stairs' && w.x3 !== undefined && Math.hypot(pos.x - w.x3, pos.y - w.y3) < 8) { selectedWall = i; selectedPoint = 'open'; isDragging = true; hasMovedDuringDrag = false; render(); return true; }
+                    if (w.type === 'door' && w.openX !== undefined && Math.hypot(pos.x - w.openX, pos.y - w.openY) < 8) { selectedWall = i; selectedPoint = 'open'; isDragging = true; hasMovedDuringDrag = false; render(); return true; }
+                }
+                for (let i = 0; i < walls.length; i++) {
+                    const w = walls[i];
+                    let hit = false;
+                    if (w.type === 'skylight') {
+                        const minX = Math.min(w.x1, w.x2), maxX = Math.max(w.x1, w.x2);
+                        const minY = Math.min(w.y1, w.y2), maxY = Math.max(w.y1, w.y2);
+                        hit = pos.x >= minX - 6 && pos.x <= maxX + 6 && pos.y >= minY - 6 && pos.y <= maxY + 6;
+                    } else if (w.type === 'stairs' && w.x3 !== undefined) {
+                        const midX = (w.x1 + w.x2) / 2, midY = (w.y1 + w.y2) / 2;
+                        const dx = w.x3 - midX, dy = w.y3 - midY;
+                        hit = distanceToLine(pos.x, pos.y, w.x1, w.y1, w.x2, w.y2) < 12 ||
+                              distanceToLine(pos.x, pos.y, w.x1 + dx, w.y1 + dy, w.x2 + dx, w.y2 + dy) < 12 ||
+                              distanceToLine(pos.x, pos.y, midX, midY, w.x3, w.y3) < 15;
+                    } else {
+                        const distToBase = distanceToLine(pos.x, pos.y, w.x1, w.y1, w.x2, w.y2);
+                        const threshold = Math.max(7, getWallLineWidth(w.type)/2 + 4);
+                        hit = distToBase < threshold;
+                    }
+
+                    if (hit) {
+                        selectedWall = i;
+                        selectedPoint = 'move';
+                        isDragging = true;
+                        hasMovedDuringDrag = false;
+                        w._dx = pos.x; w._dy = pos.y;
+                        w._ox1 = w.x1; w._oy1 = w.y1;
+                        w._ox2 = w.x2; w._oy2 = w.y2;
+                        if (w.x3 !== undefined) { w._ox3 = w.x3; w._oy3 = w.y3; }
+                        if (w.openX !== undefined) { w._oox = w.openX; w._ooy = w.openY; }
+                        showWallPopup(w);
+                        render();
+                        return true;
+                    }
+                }
+                selectedWall = null;
+                selectedPoint = null;
+                closeWallPopup();
+                render();
+                return false;
+            }
+            return true;
+        }
+
+        popupSnapHBtn.addEventListener('click', () => { snapSelected('h'); });
+        popupSnapVBtn.addEventListener('click', () => { snapSelected('v'); });
+
+        function snapSelected(dir) {
+            if (selectedWall === null) return;
+            const w = walls[selectedWall];
+            saveHistory();
+            if (dir === 'h') {
+                const avgY = (w.y1 + w.y2) / 2; w.y1 = avgY; w.y2 = avgY;
+            } else {
+                const avgX = (w.x1 + w.x2) / 2; w.x1 = avgX; w.x2 = avgX;
+            }
+            fixWallIntersections();
+            calculateRoomAreas();
+            render();
+            updateInfo(`Zarovnáno ${dir === 'h' ? 'vodorovně' : 'svisle'}.`);
+        }
+
+        doorLeftBtn.addEventListener('click', () => { if(selectedWall !== null && walls[selectedWall].type === 'door'){ setDoorSide(selectedWall, 'left'); }});
+        doorRightBtn.addEventListener('click', () => { if(selectedWall !== null && walls[selectedWall].type === 'door'){ setDoorSide(selectedWall, 'right'); }});
+
+        function setDoorSide(idx, side) {
+            saveHistory();
+            const w = walls[idx];
+            w.doorSide = side;
+            const len = Math.hypot(w.x2 - w.x1, w.y2 - w.y1);
+            const ang = Math.atan2(w.y2 - w.y1, w.x2 - w.x1);
+            const openAng = ang + (side === 'left' ? Math.PI/2 : -Math.PI/2);
+            w.openX = w.x1 + len * Math.cos(openAng);
+            w.openY = w.y1 + len * Math.sin(openAng);
+            doorLeftBtn.disabled = w.doorSide === 'left';
+            doorRightBtn.disabled = w.doorSide === 'right';
+            render();
+            updateInfo(`Dveře: ${side === 'left' ? 'levé' : 'pravé'}`);
+        }
+
+        function showWallPopup(w) { 
+            const rect = canvasContainer.getBoundingClientRect();
+            const objMaxX = Math.max(w.x1, w.x2, w.x3 || 0);
+            const objMinY = Math.min(w.y1, w.y2, w.y3 || 0);
+            const objMaxY = Math.max(w.y1, w.y2, w.y3 || 0);
+            
+            let left = objMaxX * viewScale + viewOffsetX + 20; 
+            let top = ((objMinY + objMaxY) / 2) * viewScale + viewOffsetY - 50;
+            
+            const popupW = 230, popupH = 160;
+            if (left + popupW > rect.width - 10) left = rect.width - popupW - 10;
+            if (top < 10) top = 10;
+            if (top + popupH > rect.height - 10) top = rect.height - popupH - 10;
+            if (left < 10) left = 10;
+            
+            wallInfoPopup.style.left = left + 'px'; 
+            wallInfoPopup.style.top = top + 'px'; 
+            wallInfoPopup.style.display = 'block'; 
+            
+            wallLengthCm.value = Math.round(Math.hypot(w.x2 - w.x1, w.y2 - w.y1) * cmPerPixel); 
+            toggleExtBtn.textContent = w.type === 'wall-external' ? '🏠 Vnitřní' : '🏠 Vnější'; 
+            toggleExtBtn.style.display = (w.type === 'wall-external' || w.type === 'wall-internal') ? 'inline-block' : 'none';
+            
+            if (w.type === 'door') { 
+                doorDirectionBtns.style.display = 'block'; 
+                document.getElementById('snapButtons').style.display = 'none';
+                doorLeftBtn.disabled = w.doorSide === 'left'; 
+                doorRightBtn.disabled = w.doorSide === 'right'; 
+            } else { 
+                doorDirectionBtns.style.display = 'none';
+                document.getElementById('snapButtons').style.display = 'flex';
+            } 
+        }
+        function closeWallPopup() { wallInfoPopup.style.display = 'none'; }
+
+        applyLengthBtn.addEventListener('click', () => {
+            if (selectedWall === null || !wallLengthCm.value) return;
+            const pxLen = Math.hypot(walls[selectedWall].x2 - walls[selectedWall].x1, walls[selectedWall].y2 - walls[selectedWall].y1);
+            if (pxLen <= 0) return;
+            cmPerPixel = parseFloat(wallLengthCm.value) / pxLen;
+            calibrated = true;
+            updateInfo(`Kalibrace: 1px = ${cmPerPixel.toFixed(2)}cm.`);
+            calculateRoomAreas();
+            render();
+            closeWallPopup();
+        });
+
+        toggleExtBtn.addEventListener('click', () => {
+            if (selectedWall === null) return;
+            saveHistory();
+            const w = walls[selectedWall];
+            w.type = w.type === 'wall-external' ? 'wall-internal' : 'wall-external';
+            toggleExtBtn.textContent = w.type === 'wall-external' ? '🏠 Vnitřní' : '🏠 Vnější';
+            render();
+            calculateRoomAreas();
+        });
+
+        function buildRoomsList() {
+            const found = findRoomsByFloodFill();
+            found.forEach((room, idx) => {
+                let bestMatch = null, minDist = Infinity;
+                currentRooms.forEach(oldRoom => {
+                    const dist = Math.hypot(room.centerX - oldRoom.centerX, room.centerY - oldRoom.centerY);
+                    if (dist < minDist && Math.abs(room.pixelCount - oldRoom.pixelCount) / Math.max(room.pixelCount, 1) < 0.4) {
+                        minDist = dist;
+                        bestMatch = oldRoom;
+                    }
+                });
+                const key = `${Math.round(room.centerX / 15) * 15}_${Math.round(room.centerY / 15) * 15}`;
+                room.name = bestMatch ? bestMatch.name : (roomNameMap[key] || `Místnost ${idx + 1}`);
+                room.key = key;
+                roomNameMap[key] = room.name;
+            });
+            return found;
+        }
+        
+        function calculateRoomAreas() { 
+            if (walls.length === 0) {
+                roomAreasDiv.style.display = 'none';
+                currentRooms = [];
+                render();
+                return;
+            }
+            const newRooms = buildRoomsList();
+            currentRooms = [...newRooms];
+            if (newRooms.length === 0 && !calibrated) {
+                roomAreasDiv.style.display = 'none';
+                render();
+                return;
+            }
+            roomAreasDiv.style.display = 'block';
+            areasTable.innerHTML = '';
+            let totalArea = 0; 
+            newRooms.forEach((room) => { 
+                totalArea += room.areaCm2 / 10000; 
+                const tr = document.createElement('tr'); 
+                const tdName = document.createElement('td');
+                tdName.contentEditable = true;
+                tdName.textContent = room.name;
+                tdName.style.cursor = 'text';
+                tdName.style.outline = 'none';
+                tdName.addEventListener('focus', function() { this.style.backgroundColor = '#e3f2fd'; }); 
+                tdName.addEventListener('blur', function() {
+                    this.style.backgroundColor = '';
+                    const newName = this.textContent.trim() || room.name;
+                    this.textContent = newName;
+                    room.name = newName;
+                    roomNameMap[room.key] = newName;
+                    render();
+                }); 
+                tdName.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); this.blur(); } }); 
+                
+                const tdArea = document.createElement('td');
+                tdArea.textContent = calibrated ? `${(room.areaCm2 / 10000).toFixed(2)} m²` : 'nekalibrováno (klikni na zeď)';
+                
+                tr.appendChild(tdName);
+                tr.appendChild(tdArea);
+                areasTable.appendChild(tr); 
+            }); 
+            if (newRooms.length > 0) {
+                const totalTr = document.createElement('tr');
+                totalTr.className = 'total';
+                totalTr.innerHTML = `<td>Celková plocha</td><td>${calibrated ? totalArea.toFixed(2) + ' m²' : '—'}</td>`;
+                areasTable.appendChild(totalTr);
+            } else {
+                areasTable.innerHTML = '<tr><td colspan="2">Nebyly nalezeny uzavřené oblasti (zkontrolujte napojení rohů zdí).</td></tr>';
+            } 
+            render();
+        }
+
+        function findRoomsByFloodFill() {
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = canvas.width;
+            tempCanvas.height = canvas.height;
+            const tCtx = tempCanvas.getContext('2d');
+            tCtx.imageSmoothingEnabled = false;
+            tCtx.fillStyle = '#ffffff';
+            tCtx.fillRect(0, 0, canvas.width, canvas.height);
+            tCtx.lineCap = 'square';
+            tCtx.lineJoin = 'miter';
+            tCtx.lineWidth = Math.max(10, parseInt(externalWidthSlider.value) + 4);
+            tCtx.strokeStyle = '#000000';
+            walls.forEach(w => {
+                if (w.type !== 'stairs' && w.type !== 'railing' && w.type !== 'skylight') {
+                    tCtx.beginPath();
+                    tCtx.moveTo(w.x1, w.y1);
+                    tCtx.lineTo(w.x2, w.y2);
+                    tCtx.stroke();
+                }
+            });
+            const data = tCtx.getImageData(0, 0, canvas.width, canvas.height).data;
+            const w = canvas.width, h = canvas.height, visited = new Uint8Array(w * h), rooms = [], minP = 150;
+            for (let y = 0; y < h; y++) {
+                for (let x = 0; x < w; x++) {
+                    const idx = y * w + x;
+                    if (visited[idx] || data[idx * 4] < 200) { visited[idx] = 1; continue; }
+                    let pC = 0, sX = 0, sY = 0, tB = false;
+                    const q = [idx];
+                    visited[idx] = 1;
+                    while (q.length) {
+                        const c = q.pop();
+                        pC++;
+                        const cx = c % w;
+                        const cy = (c - cx) / w;
+                        sX += cx;
+                        sY += cy;
+                        if (cx === 0 || cx === w - 1 || cy === 0 || cy === h - 1) tB = true;
+                        const n = [c - 1, c + 1, c - w, c + w];
+                        for (const ni of n) {
+                            if (ni < 0 || ni >= w * h) continue;
+                            if (Math.abs(ni - c) === 1 && Math.floor(c / w) !== Math.floor(ni / w)) continue;
+                            if (!visited[ni] && data[ni * 4] > 200) {
+                                visited[ni] = 1;
+                                q.push(ni);
+                            }
+                        }
+                    }
+                    if (!tB && pC > minP) {
+                        rooms.push({
+                            pixelCount: pC,
+                            areaCm2: pC * cmPerPixel * cmPerPixel,
+                            centerX: sX / pC,
+                            centerY: sY / pC
+                        });
+                    }
+                }
+            }
+            return rooms.sort((a, b) => b.pixelCount - a.pixelCount);
+        }
+
+        function saveHistory() { history.push(JSON.stringify(walls)); if (history.length > MAX_HISTORY) history.shift(); undoBtn.disabled = history.length === 0; }
+        function undo() { if (history.length === 0) return; walls = JSON.parse(history.pop()); selectedWall = null; closeWallPopup(); undoBtn.disabled = history.length === 0; render(); calculateRoomAreas(); updateInfo('Krok vrácen.'); }
+        undoBtn.addEventListener('click', undo);
+
+        function enterAddMode() { isAddingWall = true; isEditMode = false; newWallPoints = []; editBtn.classList.remove('active'); addBtn.classList.add('active'); canvas.classList.add('add-cursor'); canvas.classList.remove('edit-cursor'); canvas.style.cursor = 'crosshair'; closeWallPopup(); modeIndicator.textContent = `Přid: ${getWallTypeName(currentWallType)}`; modeIndicator.style.background = '#4CAF50'; addBtn.textContent = '❌ Zrušit'; updateInfo(currentWallType === 'railing' || currentWallType === 'skylight' ? 'Klikněte na 2 body.' : (currentWallType === 'stairs' ? '1. šířka, 2. délka/směr nahoru.' : (currentWallType === 'door' ? '1. začátek, 2. konec, 3. otevření' : 'Klikněte na 2 body.'))); render(); }
+        function exitAddMode() { isAddingWall = false; newWallPoints = []; addBtn.classList.remove('active'); addBtn.textContent = '➕ Přidat'; enterEditMode(); }
+        function enterEditMode() { isEditMode = true; isAddingWall = false; newWallPoints = []; editBtn.classList.add('active'); addBtn.classList.remove('active'); addBtn.textContent = '➕ Přidat'; canvas.classList.add('edit-cursor'); canvas.classList.remove('add-cursor'); canvas.style.cursor = 'default'; modeIndicator.textContent = 'Režim: Uprav'; modeIndicator.style.background = '#009688'; updateInfo('Klikněte na prvek pro výběr nebo přesun. Táhněte prázdné místo pro posun.'); render(); }
+        addBtn.addEventListener('click', () => { isAddingWall ? exitAddMode() : enterAddMode(); });
+        editBtn.addEventListener('click', () => { if (!isEditMode) enterEditMode(); });
+
+        document.addEventListener('keydown', (e) => { if (e.target.tagName === 'INPUT' || e.target.isContentEditable) return; if (e.key === 'Delete' && selectedWall !== null) { saveHistory(); walls.splice(selectedWall, 1); selectedWall = null; closeWallPopup(); render(); calculateRoomAreas(); updateInfo('Prvek smazán.'); } if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); } if (e.key === 'Escape') { isAddingWall ? exitAddMode() : (selectedWall = null, selectedPoint = null, closeWallPopup(), render()); } if (e.key === 'e' || e.key === 'E') { isAddingWall ? exitAddMode() : enterEditMode(); } });
+
+        fileInput.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            fileInput.value = '';
+            try {
+                let imgSrc = null;
+                if (file.type === 'application/pdf') {
+                    updateInfo('Načítám PDF...');
+                    const ab = await file.arrayBuffer();
+                    const pdf = await pdfjsLib.getDocument({data:ab}).promise;
+                    const page = await pdf.getPage(1);
+                    const vp = page.getViewport({scale:2});
+                    const tc = document.createElement('canvas');
+                    tc.width=vp.width; tc.height=vp.height;
+                    await page.render({canvasContext:tc.getContext('2d'),viewport:vp}).promise;
+                    imgSrc = tc.toDataURL();
+                } else if (file.type.startsWith('image/')) {
+                    imgSrc = await new Promise(r => {
+                        const reader = new FileReader();
+                        reader.onload = ev => r(ev.target.result);
+                        reader.readAsDataURL(file);
+                    });
+                } else {
+                    updateInfo('Nepodporovaný formát.');
+                    return;
+                }
+                loadedImg = new Image();
+                loadedImg.onload = () => {
+                    rotationInput.value = '0';
+                    applyManualRotation(true);
+                    detectBtn.disabled = false;
+                    clearImageBtn.disabled = false;
+                };
+                loadedImg.src = imgSrc;
+            } catch (err) {
+                updateInfo('Chyba: ' + err.message);
+            }
+        });
+
+        clearImageBtn.addEventListener('click', () => {
+            if (!originalImage) return;
+            if (confirm('Smazat podklad? (Nakreslené zdi a prvky zůstanou zachovány)')) {
+                loadedImg = null;
+                originalImage = null;
+                clearImageBtn.disabled = true;
+                detectBtn.disabled = true;
+                rotationInput.value = '0';
+                render();
+                updateInfo('Podklad smazán, nakreslené zdi zůstaly zachovány.');
+            }
+        });
+
+        detectBtn.addEventListener('click', () => {
+            if (!originalImage) return;
+            detectBtn.disabled = true;
+            detectBtn.textContent = '⏳';
+            updateInfo('Detekce...');
+            setTimeout(() => {
+                try {
+                    saveHistory();
+                    detectWallsSimple();
+                    classifyWalls();
+                    fixWallIntersections();
+                    wallStyles['wall-external'] = {color:'#1565C0',alpha:1.0};
+                    wallStyles['wall-internal'] = {color:'#388E3C',alpha:1.0};
+                    wallColorPicker.value = '#1565C0';
+                    wallAlphaSlider.value = 100;
+                    wallAlphaValue.textContent = '100%';
+                    calculateRoomAreas();
+                    updateInfo(`Detekováno ${walls.length} zdí a ${currentRooms.length} místností.`);
+                } catch (e) {
+                    updateInfo('Chyba: ' + e.message);
+                } finally {
+                    detectBtn.disabled = false;
+                    detectBtn.textContent = '🔍 Detekovat zdi';
+                }
+            }, 50);
+        });
+
+        clearBtn.addEventListener('click', () => { if(walls.length===0)return; if(confirm('Vymazat vše?')){saveHistory();walls=[];currentRooms=[];selectedWall=null;closeWallPopup();roomAreasDiv.style.display='none';render();updateInfo('Vymazáno.');} });
+
+        function performExport2D() {
+            const isRotated = exportRotate.checked;
+            const aspectRatio = document.querySelector('input[name="aspectRatio"]:checked').value;
+            const fileFormat = document.querySelector('input[name="fileFormat"]:checked').value; 
+            const fontSize = parseInt(exportFontSize.value) || 16;
+            const printBg = exportBg.checked;
+            const printCircles = exportCircles.checked;
+            const printLabels = exportLabels.checked;
+            const printAreas = exportAreas.checked;
+
+            // Vždy zajistíme aktuální seznam místností pro export
+            const exportRooms = currentRooms.length > 0 ? currentRooms : buildRoomsList();
+
+            let exportW = 1600, exportH = 1200;
+            if (aspectRatio === '16:9') { exportW = 1920; exportH = 1080; }
+            if (isRotated) [exportW, exportH] = [exportH, exportW];
+
+            const expCanvas = document.createElement('canvas');
+            expCanvas.width = exportW;
+            expCanvas.height = exportH;
+            const eCtx = expCanvas.getContext('2d');
+            eCtx.fillStyle = '#ffffff';
+            eCtx.fillRect(0, 0, exportW, exportH);
+
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            if (walls.length > 0) {
+                walls.forEach(w => {
+                    minX = Math.min(minX, w.x1, w.x2, w.x3 !== undefined ? w.x3 : Infinity);
+                    minY = Math.min(minY, w.y1, w.y2, w.y3 !== undefined ? w.y3 : Infinity);
+                    maxX = Math.max(maxX, w.x1, w.x2, w.x3 !== undefined ? w.x3 : -Infinity);
+                    maxY = Math.max(maxY, w.y1, w.y2, w.y3 !== undefined ? w.y3 : -Infinity);
+                });
+                minX = Math.max(0, minX - 20); minY = Math.max(0, minY - 20);
+                maxX = Math.min(canvas.width, maxX + 20); maxY = Math.min(canvas.height, maxY + 20);
+            } else {
+                minX = 0; minY = 0; maxX = canvas.width; maxY = canvas.height;
+            }
+
+            const cW = maxX - minX, cH = maxY - minY;
+            const headerH = fontSize + 50, footerH = fontSize + 40;
+            const availW = exportW - 100, availH = exportH - headerH - footerH;
+            const scale = Math.min(availW / cW, availH / cH);
+            const offX = (exportW - cW * scale) / 2;
+            const offY = headerH + (availH - cH * scale) / 2;
+
+            eCtx.save();
+            eCtx.translate(offX, offY);
+            eCtx.scale(scale, scale);
+            eCtx.translate(-minX, -minY);
+            if (printBg && originalImage) {
+                const tmp = document.createElement('canvas');
+                tmp.width = canvas.width; tmp.height = canvas.height;
+                tmp.getContext('2d').putImageData(originalImage, 0, 0);
+                eCtx.drawImage(tmp, 0, 0, canvas.width, canvas.height);
+            }
+            const wc = document.createElement('canvas');
+            wc.width = canvas.width; wc.height = canvas.height;
+            const wctx = wc.getContext('2d');
+            const expColor = exportColorPicker.value, expAlpha = parseInt(exportAlphaSlider.value) / 100;
+            walls.forEach(w => { const os = wallStyles[w.type]; wallStyles[w.type] = {color:expColor, alpha:expAlpha}; drawWallBase(wctx, w); wallStyles[w.type] = os; });
+            walls.forEach(w => { if(w.type==='window'||w.type==='door') eraseWallArea(wctx, w); });
+            walls.forEach(w => { if(w.type==='window'||w.type==='door' || w.type==='stairs' || w.type==='railing' || w.type==='skylight'){const os=wallStyles[w.type];wallStyles[w.type]={color:expColor,alpha:expAlpha};drawWindowOrDoorSymbol(wctx,w);wallStyles[w.type]=os;} });
+            eCtx.drawImage(wc, 0, 0, canvas.width, canvas.height);
+            eCtx.restore();
+
+            eCtx.textAlign = 'center';
+            eCtx.textBaseline = 'middle';
+            eCtx.fillStyle = '#000000';
+            eCtx.font = `bold ${fontSize + 4}px Segoe UI, Arial`;
+            eCtx.fillText(drawingName.value || 'Orientační půdorys nemovitosti', exportW / 2, headerH / 2);
+
+            if ((printLabels || printAreas || printCircles) && exportRooms.length > 0) {
+                let totalArea = 0;
+                const showAreaValues = printAreas && calibrated;
+
+                exportRooms.forEach(room => {
+                    const rx = offX + (room.centerX - minX) * scale;
+                    const ry = offY + (room.centerY - minY) * scale;
+                    if (printCircles) {
+                        eCtx.save();
+                        eCtx.globalAlpha = 0.15;
+                        eCtx.fillStyle = '#4CAF50';
+                        const radius = Math.sqrt(room.pixelCount) * 0.45 * scale;
+                        eCtx.beginPath();
+                        eCtx.arc(rx, ry, radius, 0, Math.PI * 2);
+                        eCtx.fill();
+                        eCtx.restore();
+                    }
+                    if (printLabels) {
+                        eCtx.fillStyle = '#000000';
+                        eCtx.font = `bold ${fontSize}px Segoe UI, Arial`;
+                        eCtx.fillText(room.name, rx, ry - (showAreaValues ? fontSize * 0.65 : 0));
+                    }
+                    if (showAreaValues) {
+                        eCtx.fillStyle = '#333333';
+                        eCtx.font = `${Math.max(10, fontSize - 3)}px Segoe UI, Arial`;
+                        eCtx.fillText(`${(room.areaCm2 / 10000).toFixed(2)} m²`, rx, ry + (printLabels ? fontSize * 0.65 : 0));
+                    }
+                    totalArea += room.areaCm2 / 10000;
+                });
+
+                if (showAreaValues) {
+                    eCtx.fillStyle = '#000000';
+                    eCtx.font = `bold ${fontSize - 2}px Segoe UI, Arial`;
+                    eCtx.fillText(`Celková plocha: ${totalArea.toFixed(2)} m²`, exportW / 2, exportH - footerH / 2);
+                } else if (printAreas && !calibrated) {
+                    updateInfo('Exportováno s názvy (rozlohy v m² nebyly vloženy, protože není kalibrována délka zdi).');
+                }
+            }
+
+            const mimeType = fileFormat === 'png' ? 'image/png' : 'image/jpeg';
+            const quality = fileFormat === 'jpg' ? 0.92 : undefined;
+            expCanvas.toBlob((blob) => {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${(drawingName.value || 'pudorys')}_2D.${fileFormat}`;
+                a.click();
+                URL.revokeObjectURL(url);
+                if (!(printAreas && !calibrated)) {
+                    updateInfo(`Uloženo jako ${fileFormat.toUpperCase()}`);
+                }
+            }, mimeType, quality);
+        }
+
+        saveBtn.addEventListener('click', performExport2D);
+
+        function updateInfo(text) { info.textContent = text; }
+        function getWallTypeName(type) { return { 'wall-external': 'vnější zdi', 'wall-internal': 'vnitřní zdi', 'window': 'okna', 'door': 'dveří', 'stairs': 'schody', 'railing': 'zábradlí', 'skylight': 'střešní okno' }[type] || 'zdi'; }
+        function getWallLineWidth(type) { const ex = parseInt(externalWidthSlider.value), in_ = parseInt(internalWidthSlider.value); if (type === 'wall-external' || type === 'window') return ex; return in_; }
+        function hexToRgba(hex, alpha) { return `rgba(${parseInt(hex.slice(1,3),16)}, ${parseInt(hex.slice(3,5),16)}, ${parseInt(hex.slice(5,7),16)}, ${alpha})`; }
+        function classifyWalls() { const w=canvas.width, h=canvas.height, t=50; walls.forEach(wall=>{ if(wall.type!=='wall-external'&&wall.type!=='wall-internal')return; const n=wall.x1<t||wall.x1>w-t||wall.y1<t||wall.y1>h-t||wall.x2<t||wall.x2>w-t||wall.y2<t||wall.y2>h-t; wall.type=n?'wall-external':'wall-internal'; }); }
+        function fixWallIntersections() { let ch=true, it=0; while(ch&&it<10){ch=false;it++;const nw=[];for(let i=0;i<walls.length;i++){const w=walls[i];if(w.type==='window'||w.type==='door'||w.type==='stairs'||w.type==='railing'||w.type==='skylight'){nw.push(w);continue;}const io=[];for(let j=0;j<walls.length;j++){if(i===j)continue;const o=walls[j];if(o.type==='window'||o.type==='door'||o.type==='stairs'||o.type==='railing'||o.type==='skylight')continue;const x=getLineIntersection(w.x1,w.y1,w.x2,w.y2,o.x1,o.y1,o.x2,o.y2);if(x){const d1=Math.hypot(x.x-w.x1,x.y-w.y1),d2=Math.hypot(x.x-w.x2,x.y-w.y2);if(d1>8&&d2>8)io.push({p:x,d:d1});}}if(io.length===0)nw.push(w);else{io.sort((a,b)=>a.d-b.d);let c={x:w.x1,y:w.y1};for(const{p}of io){if(Math.hypot(p.x-c.x,p.y-c.y)>=2)nw.push({x1:c.x,y1:c.y,x2:p.x,y2:p.y,type:w.type});c=p;ch=true;}if(Math.hypot(w.x2-c.x,w.y2-c.y)>=2)nw.push({x1:c.x,y1:c.y,x2:w.x2,y2:w.y2,type:w.type});}}walls=nw;}snapEndpointsToWalls();}
+        function snapEndpointsToWalls() { for(let i=0;i<walls.length;i++){const w=walls[i];if(w.type==='window'||w.type==='door'||w.type==='stairs'||w.type==='railing'||w.type==='skylight')continue;const s=findNearestWallPoint(w.x1,w.y1,i,10);if(s){w.x1=s.x;w.y1=s.y;}const e=findNearestWallPoint(w.x2,w.y2,i,10);if(e){w.x2=e.x;w.y2=e.y;}}}
+        function findNearestWallPoint(px, py, excl, maxD) { let bp=null, bd=maxD; for(let i=0;i<walls.length;i++){if(i===excl)continue;const w=walls[i];if(w.type==='window'||w.type==='door'||w.type==='stairs'||w.type==='railing'||w.type==='skylight')continue;const d=distanceToLine(px,py,w.x1,w.y1,w.x2,w.y2);if(d<bd){bp=projectPointOnLine(px,py,w.x1,w.y1,w.x2,w.y2);bd=d;}}return bp; }
+        function projectPointOnLine(px, py, x1, y1, x2, y2) { const A = px - x1, B = py - y1, C = x2 - x1, D = y2 - y1; const dot = A * C + B * D; const lenSq = C * C + D * D; let param = lenSq !== 0 ? dot / lenSq : 0; param = Math.max(0, Math.min(1, param)); return { x: x1 + param * C, y: y1 + param * D }; }
+        function distanceToLine(px, py, x1, y1, x2, y2) { const A = px - x1, B = py - y1, C = x2 - x1, D = y2 - y1; const dot = A * C + B * D, lenSq = C * C + D * D; let param = lenSq !== 0 ? dot / lenSq : -1; let xx, yy; if (param < 0) { xx = x1; yy = y1; } else if (param > 1) { xx = x2; yy = y2; } else { xx = x1 + param * C; yy = y1 + param * D; } return Math.sqrt((px - xx) ** 2 + (py - yy) ** 2); }
+        function getLineIntersection(x1,y1,x2,y2,x3,y3,x4,y4){const d=(x1-x2)*(y3-y4)-(y1-y2)*(x3-x4);if(Math.abs(d)<0.001)return null;const t=((x1-x3)*(y3-y4)-(y1-y3)*(x3-x4))/d,u=-((x1-x2)*(y1-y3)-(y1-y2)*(x1-x3))/d;if(t>=-0.01&&t<=1.01&&u>=-0.01&&u<=1.01)return{x:x1+t*(x2-x1),y:y1+t*(y2-y1)};return null;}
+        
+        function detectWallsSimple() { 
+            const w=canvas.width, h=canvas.height, th=parseInt(thresholdSlider.value), ml=parseInt(minLengthSlider.value), md=parseInt(mergeDistSlider.value); 
+            const minThick = parseInt(minThicknessSlider.value);
+            const bin = new Uint8Array(w * h);
+            for(let i=0;i<originalImage.data.length;i+=4){ bin[i/4] = (0.299*originalImage.data[i]+0.587*originalImage.data[i+1]+0.114*originalImage.data[i+2] < th) ? 1 : 0; }
+            
+            function checkThickH(y, x1, x2, req) {
+                if(req <= 1) return true;
+                const mx = Math.floor((x1+x2)/2); let c=0;
+                for(let k=1;k<req;k++){ if(y+k<h && bin[(y+k)*w+mx]) c++; else break; }
+                for(let k=1;k<req;k++){ if(y-k>=0 && bin[(y-k)*w+mx]) c++; else break; }
+                return c >= req-1;
+            }
+            function checkThickV(x, y1, y2, req) {
+                if(req <= 1) return true;
+                const my = Math.floor((y1+y2)/2); let c=0;
+                for(let k=1;k<req;k++){ if(x+k<w && bin[my*w+(x+k)]) c++; else break; }
+                for(let k=1;k<req;k++){ if(x-k>=0 && bin[my*w+(x-k)]) c++; else break; }
+                return c >= req-1;
+            }
+
+            const hor=[], ver=[];
+            for(let y=0;y<h;y++){let iw=false,sx=0;for(let x=0;x<w;x++){if(bin[y*w+x]&&!iw){iw=true;sx=x;}else if(!bin[y*w+x]&&iw){iw=false;if(x-sx>=ml&&checkThickH(y,sx,x,minThick))hor.push({x1:sx,y1:y,x2:x,y2:y,type:'wall-external'});}}if(iw&&w-sx>=ml&&checkThickH(y,sx,w,minThick))hor.push({x1:sx,y1:y,x2:w,y2:y,type:'wall-external'});}
+            for(let x=0;x<w;x++){let iw=false,sy=0;for(let y=0;y<h;y++){if(bin[y*w+x]&&!iw){iw=true;sy=y;}else if(!bin[y*w+x]&&iw){iw=false;if(y-sy>=ml&&checkThickV(x,sy,y,minThick))ver.push({x1:x,y1:sy,x2:x,y2:y,type:'wall-external'});}}if(iw&&h-sy>=ml&&checkThickV(x,sy,h,minThick))ver.push({x1:x,y1:sy,x2:x,y2:h,type:'wall-external'});}
+            walls=[...mergeParallelWalls(hor,'horizontal',md),...mergeParallelWalls(ver,'vertical',md)]; 
+        }
+        function mergeParallelWalls(arr, o, d) { if(!arr.length)return[];const u=new Array(arr.length).fill(false),r=[];for(let i=0;i<arr.length;i++){if(u[i])continue;const c=[arr[i]];u[i]=true;let ch=true;while(ch){ch=false;for(let j=0;j<arr.length;j++){if(u[j])continue;for(const cw of c){if((o==='horizontal'?Math.abs(cw.y1-arr[j].y1)<=d&&Math.min(cw.x1,cw.x2)<=Math.max(arr[j].x1,arr[j].x2)+d&&Math.min(arr[j].x1,arr[j].x2)<=Math.max(cw.x1,cw.x2)+d:Math.abs(cw.x1-arr[j].x1)<=d&&Math.min(cw.y1,cw.y2)<=Math.max(arr[j].y1,arr[j].y2)+d&&Math.min(arr[j].y1,arr[j].y2)<=Math.max(cw.y1,cw.y2)+d)){c.push(arr[j]);u[j]=true;ch=true;break;}}}}r.push(o==='horizontal'?{x1:Math.min(...c.map(w=>Math.min(w.x1,w.x2))),y1:c.reduce((s,w)=>s+w.y1,0)/c.length,x2:Math.max(...c.map(w=>Math.max(w.x1,w.x2))),y2:c.reduce((s,w)=>s+w.y1,0)/c.length,type:'wall-external'}:{x1:c.reduce((s,w)=>s+w.x1,0)/c.length,y1:Math.min(...c.map(w=>Math.min(w.y1,w.y2))),x2:c.reduce((s,w)=>s+w.x1,0)/c.length,y2:Math.max(...c.map(w=>Math.max(w.y1,w.y2))),type:'wall-external'});}return r; }
+        
+        function placeDoor(p1, p2, p3) { const midX = (p1.x + p2.x) / 2; const midY = (p1.y + p2.y) / 2; const snap = snapPointToNearestWall(midX, midY, [], 40); let doorP1, doorP2; if (snap) { const wall = walls[snap.wallIndex]; doorP1 = projectPointOnLine(p1.x, p1.y, wall.x1, wall.y1, wall.x2, wall.y2); doorP2 = projectPointOnLine(p2.x, p2.y, wall.x1, wall.y1, wall.x2, wall.y2); } else { doorP1 = p1; doorP2 = p2; } const dx = doorP2.x - doorP1.x; const dy = doorP2.y - doorP1.y; const cross = dx * (p3.y - doorP1.y) - dy * (p3.x - doorP1.x); const side = cross >= 0 ? 'left' : 'right'; const len = Math.hypot(doorP2.x - doorP1.x, doorP2.y - doorP1.y); const ang = Math.atan2(doorP2.y - doorP1.y, doorP2.x - doorP1.x); const openAng = ang + (side === 'left' ? Math.PI/2 : -Math.PI/2); return { x1: doorP1.x, y1: doorP1.y, x2: doorP2.x, y2: doorP2.y, openX: doorP1.x + len * Math.cos(openAng), openY: doorP1.y + len * Math.sin(openAng), doorSide: side, type: 'door' }; }
+        function placeWindow(p1, p2) { const midX = (p1.x + p2.x) / 2; const midY = (p1.y + p2.y) / 2; const snap = snapPointToNearestWall(midX, midY, [], 40); if (snap) { const wall = walls[snap.wallIndex]; let proj1 = projectPointOnLine(p1.x, p1.y, wall.x1, wall.y1, wall.x2, wall.y2); let proj2 = projectPointOnLine(p2.x, p2.y, wall.x1, wall.y1, wall.x2, wall.y2); return { x1: proj1.x, y1: proj1.y, x2: proj2.x, y2: proj2.y }; } return { x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y }; }
+        function snapPointToNearestWall(px, py, excludeIndices = [], maxDist = 200) { let bestPoint = null, bestDist = maxDist; for (let i = 0; i < walls.length; i++) { if (excludeIndices.includes(i)) continue; const wall = walls[i]; if (wall.type === 'window' || wall.type === 'door' || wall.type === 'stairs' || wall.type === 'railing' || wall.type === 'skylight') continue; const dist = distanceToLine(px, py, wall.x1, wall.y1, wall.x2, wall.y2); if (dist < bestDist) { const proj = projectPointOnLine(px, py, wall.x1, wall.y1, wall.x2, wall.y2); bestPoint = { x: proj.x, y: proj.y, wallIndex: i }; bestDist = dist; } } return bestPoint; }
+        
+        function eraseWallArea(ctx, w) { const lw=getWallLineWidth(w.type), a=Math.atan2(w.y2-w.y1,w.x2-w.x1), px=-Math.sin(a), py=Math.cos(a), ew=lw+4; const c=[{x:w.x1+px*ew/2,y:w.y1+py*ew/2},{x:w.x2+px*ew/2,y:w.y2+py*ew/2},{x:w.x2-px*ew/2,y:w.y2-py*ew/2},{x:w.x1-px*ew/2,y:w.y1-py*ew/2}]; ctx.save();ctx.globalCompositeOperation='destination-out';ctx.fillStyle='rgba(0,0,0,1)';ctx.beginPath();ctx.moveTo(c[0].x,c[0].y);for(let i=1;i<c.length;i++)ctx.lineTo(c[i].x,c[i].y);ctx.closePath();ctx.fill();ctx.restore(); }
+        
+        function drawWindowOrDoorSymbol(ctx, w, overrideColor = null) { 
+            const lw=getWallLineWidth(w.type), s=wallStyles[w.type], c=overrideColor || s.color, a=s.alpha; 
+            ctx.lineCap='butt'; ctx.lineJoin='miter'; 
+            if(w.type==='window'){const ang=Math.atan2(w.y2-w.y1,w.x2-w.x1),px=-Math.sin(ang),py=Math.cos(ang),off=lw/2-2;ctx.strokeStyle=hexToRgba(c,a);ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(w.x1+px*off,w.y1+py*off);ctx.lineTo(w.x2+px*off,w.y2+py*off);ctx.stroke();ctx.beginPath();ctx.moveTo(w.x1-px*off,w.y1-py*off);ctx.lineTo(w.x2-px*off,w.y2-py*off);ctx.stroke();ctx.lineWidth=0.5;ctx.strokeStyle=hexToRgba(c,a*0.6);ctx.setLineDash([3,2]);ctx.beginPath();ctx.moveTo(w.x1,w.y1);ctx.lineTo(w.x2,w.y2);ctx.stroke();ctx.setLineDash([]);}
+            else if(w.type==='door'){
+                const len=Math.hypot(w.x2-w.x1,w.y2-w.y1),ang=Math.atan2(w.y2-w.y1,w.x2-w.x1);
+                const side = w.doorSide === 'left' ? 1 : -1;
+                const oa = ang + side * Math.PI / 2;
+                const oex = w.x1 + len * Math.cos(oa), oey = w.y1 + len * Math.sin(oa);
+                w.openX = oex; w.openY = oey;
+                ctx.strokeStyle=hexToRgba(c,a);ctx.lineWidth=1.5;ctx.setLineDash([]);
+                ctx.beginPath();ctx.moveTo(w.x1,w.y1);ctx.lineTo(oex,oey);ctx.stroke();
+                ctx.beginPath();ctx.arc(w.x1,w.y1,len,ang,oa,side<0);ctx.stroke();
+            }
+            else if(w.type==='stairs'){
+                const midBaseX = (w.x1 + w.x2) / 2;
+                const midBaseY = (w.y1 + w.y2) / 2;
+                const dx = w.x3 - midBaseX;
+                const dy = w.y3 - midBaseY;
+                const runLen = Math.hypot(dx, dy);
+                const steps = Math.max(2, Math.round(runLen / 15));
+                ctx.strokeStyle = hexToRgba(c, a); ctx.lineWidth = 2;
+                for(let i=0; i<=steps; i++) {
+                    const t = i/steps;
+                    ctx.beginPath(); 
+                    ctx.moveTo(w.x1 + dx*t, w.y1 + dy*t); 
+                    ctx.lineTo(w.x2 + dx*t, w.y2 + dy*t); 
+                    ctx.stroke();
+                }
+                const centerX = midBaseX + dx * 0.5;
+                const centerY = midBaseY + dy * 0.5;
+                const angle = Math.atan2(dy, dx);
+                ctx.save(); ctx.translate(centerX, centerY); ctx.rotate(angle);
+                ctx.fillStyle = hexToRgba(c, a);
+                ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(-8, -10); ctx.lineTo(-2, 0); ctx.lineTo(-8, 10); ctx.closePath(); ctx.fill();
+                ctx.font = 'bold 11px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText('UP', -12, 0); ctx.restore();
+            } 
+            else if(w.type==='railing'){
+                const len = Math.hypot(w.x2 - w.x1, w.y2 - w.y1);
+                ctx.strokeStyle = hexToRgba(c, a);
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([8, 5]);
+                ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x2, w.y2); ctx.stroke();
+                ctx.setLineDash([]);
+                
+                if (len > 0) {
+                    const spacing = 25;
+                    const steps = Math.max(1, Math.floor(len / spacing));
+                    const actualStep = len / steps;
+                    ctx.fillStyle = hexToRgba(c, a);
+                    for(let i=0; i<=steps; i++){
+                        const dist = i * actualStep;
+                        const ratio = dist / len;
+                        const cx = w.x1 + (w.x2 - w.x1) * ratio;
+                        const cy = w.y1 + (w.y2 - w.y1) * ratio;
+                        ctx.beginPath(); ctx.arc(cx, cy, 3.5, 0, Math.PI*2); ctx.fill();
+                    }
+                }
+            }
+            else if(w.type==='skylight'){
+                const minX = Math.min(w.x1, w.x2), maxX = Math.max(w.x1, w.x2);
+                const minY = Math.min(w.y1, w.y2), maxY = Math.max(w.y1, w.y2);
+                ctx.strokeStyle = hexToRgba(c, a); ctx.lineWidth = 2; ctx.fillStyle = 'rgba(0,188,212,0.1)';
+                ctx.fillRect(minX, minY, maxX-minX, maxY-minY); ctx.strokeRect(minX, minY, maxX-minX, maxY-minY);
+                ctx.beginPath(); ctx.moveTo(minX, minY); ctx.lineTo(maxX, maxY); ctx.moveTo(maxX, minY); ctx.lineTo(minX, maxY); ctx.stroke();
+            } 
+        }
+        function drawWallBase(ctx, w, overrideColor = null) {
+            if (w.type !== 'wall-external' && w.type !== 'wall-internal') return;
+            const lw = getWallLineWidth(w.type), s = wallStyles[w.type] || wallStyles['wall-external'];
+            ctx.lineCap = 'square';
+            ctx.strokeStyle = hexToRgba(overrideColor || s.color, s.alpha);
+            ctx.lineWidth = lw;
+            ctx.beginPath();
+            ctx.moveTo(w.x1, w.y1);
+            ctx.lineTo(w.x2, w.y2);
+            ctx.stroke();
+        }
+        
+        function drawSelectionHandles(ctx, w) {
+            const ps = 7;
+            ctx.fillStyle = '#ff0000';
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(w.x1, w.y1, ps, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.arc(w.x2, w.y2, ps, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            if (w.type === 'stairs' && w.x3 !== undefined) {
+                ctx.fillStyle = '#ff9800';
+                ctx.beginPath(); ctx.arc(w.x3, w.y3, ps, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            } else if (w.type === 'door' && w.openX !== undefined) {
+                ctx.fillStyle = '#ff9800';
+                ctx.beginPath(); ctx.arc(w.openX, w.openY, ps, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            }
+        }
+
+        function drawGrid(ctx) { if (!calibrated || !gridCheckbox.checked) return; const startCX = (-viewOffsetX) / viewScale; const endCX = (canvasContainer.clientWidth - viewOffsetX) / viewScale; const startCY = (-viewOffsetY) / viewScale; const endCY = (canvasContainer.clientHeight - viewOffsetY) / viewScale; const screenStep = 50; const stepCmCandidates = [10, 25, 50, 100, 200, 500, 1000]; let bestStepCm = 100; for (let s of stepCmCandidates) { if ((s / cmPerPixel) * viewScale >= screenStep) { bestStepCm = s; break; } } const stepPx = bestStepCm / cmPerPixel; ctx.save(); ctx.strokeStyle = '#ddd'; ctx.lineWidth = 1; ctx.fillStyle = '#888'; ctx.font = '10px Arial'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; const startX = Math.floor(startCX / stepPx) * stepPx; const endX = Math.ceil(endCX / stepPx) * stepPx; const startY = Math.floor(startCY / stepPx) * stepPx; const endY = Math.ceil(endCY / stepPx) * stepPx; for (let x = startX; x <= endX; x += stepPx) { if (x < 0 || x > canvas.width) continue; ctx.beginPath(); ctx.moveTo(x, Math.max(0, startCY)); ctx.lineTo(x, Math.min(canvas.height, endCY)); ctx.stroke(); const cmLabel = Math.round(x * cmPerPixel); if (cmLabel % bestStepCm === 0 && cmLabel >= 0) ctx.fillText(cmLabel + ' cm', x + 2, 2); } for (let y = startY; y <= endY; y += stepPx) { if (y < 0 || y > canvas.height) continue; ctx.beginPath(); ctx.moveTo(Math.max(0, startCX), y); ctx.lineTo(Math.min(canvas.width, endCX), y); ctx.stroke(); const cmLabel = Math.round(y * cmPerPixel); if (cmLabel % bestStepCm === 0 && cmLabel >= 0) ctx.fillText(cmLabel + ' cm', 2, y + 2); } ctx.restore(); }
+
+        function render() {
+            if (originalImage) ctx.putImageData(originalImage, 0, 0);
+            else {
+                const sz=15;
+                for(let y=0;y<canvas.height;y+=sz)
+                    for(let x=0;x<canvas.width;x+=sz){
+                        ctx.fillStyle=((x/sz+y/sz)%2===0)?'#ffffff':'#e0e0e0';
+                        ctx.fillRect(x,y,sz,sz);
+                    }
+            }
+            drawGrid(ctx);
+
+            const wc = document.createElement('canvas');
+            wc.width = canvas.width;
+            wc.height = canvas.height;
+            const wctx = wc.getContext('2d');
+
+            walls.forEach((w, i) => drawWallBase(wctx, w, i === selectedWall ? '#ff0000' : null));
+            walls.forEach(w => { if (w.type === 'window' || w.type === 'door') eraseWallArea(wctx, w); });
+            walls.forEach((w, i) => {
+                if (w.type === 'window' || w.type === 'door' || w.type === 'stairs' || w.type === 'railing' || w.type === 'skylight') {
+                    drawWindowOrDoorSymbol(wctx, w, i === selectedWall ? '#ff0000' : null);
+                }
+            });
+            if (selectedWall !== null && walls[selectedWall]) {
+                drawSelectionHandles(wctx, walls[selectedWall]);
+            }
+            ctx.drawImage(wc, 0, 0);
+
+            if(isAddingWall && newWallPoints.length>0){
+                ctx.strokeStyle='#00ff00';ctx.lineWidth=3;ctx.setLineDash([5,5]);ctx.lineCap='butt';
+                if(newWallPoints.length===1){
+                    ctx.beginPath();ctx.moveTo(newWallPoints[0].x,newWallPoints[0].y);ctx.lineTo(mouseX,mouseY);ctx.stroke();
+                    if(currentWallType==='skylight'){
+                        ctx.strokeStyle='#00BCD4';ctx.setLineDash([3,3]);
+                        ctx.strokeRect(Math.min(newWallPoints[0].x,mouseX),Math.min(newWallPoints[0].y,mouseY),Math.abs(mouseX-newWallPoints[0].x),Math.abs(mouseY-newWallPoints[0].y));
+                    }
+                } else if(newWallPoints.length===2&&currentWallType==='stairs'){
+                    ctx.beginPath();ctx.moveTo(newWallPoints[0].x,newWallPoints[0].y);ctx.lineTo(newWallPoints[1].x,newWallPoints[1].y);ctx.stroke();
+                    ctx.strokeStyle='#ff9800';ctx.setLineDash([3,3]);
+                    ctx.beginPath();ctx.moveTo(newWallPoints[0].x,newWallPoints[0].y);ctx.lineTo(mouseX,mouseY);ctx.moveTo(newWallPoints[1].x,newWallPoints[1].y);ctx.lineTo(mouseX,mouseY);ctx.stroke();
+                    ctx.fillStyle='#4CAF50'; ctx.beginPath();ctx.arc(mouseX,mouseY,6,0,Math.PI*2);ctx.fill();
+                } else if(newWallPoints.length===2&&currentWallType==='door'){
+                    ctx.beginPath();ctx.moveTo(newWallPoints[0].x,newWallPoints[0].y);ctx.lineTo(newWallPoints[1].x,newWallPoints[1].y);ctx.stroke();
+                    const dx = newWallPoints[1].x - newWallPoints[0].x;
+                    const dy = newWallPoints[1].y - newWallPoints[0].y;
+                    const cross = dx * (mouseY - newWallPoints[0].y) - dy * (mouseX - newWallPoints[0].x);
+                    const side = cross >= 0 ? 1 : -1;
+                    const len = Math.hypot(dx, dy);
+                    const ang = Math.atan2(dy, dx);
+                    const oa = ang + side * Math.PI / 2;
+                    ctx.strokeStyle='#ff9800';ctx.setLineDash([3,3]);
+                    ctx.beginPath();ctx.moveTo(newWallPoints[0].x,newWallPoints[0].y);ctx.lineTo(newWallPoints[0].x+len*Math.cos(oa),newWallPoints[0].y+len*Math.sin(oa));ctx.stroke();
+                    ctx.beginPath();ctx.arc(newWallPoints[0].x,newWallPoints[0].y,len,ang,oa,side<0);ctx.stroke();
+                }
+                ctx.setLineDash([]);ctx.fillStyle='#00ff00';
+                newWallPoints.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,6,0,Math.PI*2);ctx.fill();});
+            }
+
+            const showNames = showRoomNamesCheckbox.checked;
+            const showAreas = showAreasCheckbox.checked && calibrated;
+            if ((showNames || showAreas) && currentRooms.length > 0) {
+                currentRooms.forEach(room => {
+                    ctx.save();
+                    ctx.globalAlpha = 0.15;
+                    ctx.fillStyle = '#4CAF50';
+                    const radius = Math.sqrt(room.pixelCount) * 0.45;
+                    ctx.beginPath();
+                    ctx.arc(room.centerX, room.centerY, radius, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.globalAlpha = 0.92;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+
+                    if (showNames && showAreas) {
+                        ctx.font = 'bold 14px Segoe UI, Arial';
+                        ctx.fillStyle = '#111111';
+                        ctx.fillText(room.name, room.centerX, room.centerY - 9);
+                        ctx.font = '12px Segoe UI, Arial';
+                        ctx.fillStyle = '#333333';
+                        ctx.fillText(`${(room.areaCm2 / 10000).toFixed(2)} m²`, room.centerX, room.centerY + 9);
+                    } else if (showNames) {
+                        ctx.font = 'bold 14px Segoe UI, Arial';
+                        ctx.fillStyle = '#111111';
+                        ctx.fillText(room.name, room.centerX, room.centerY);
+                    } else if (showAreas) {
+                        ctx.font = 'bold 13px Segoe UI, Arial';
+                        ctx.fillStyle = '#111111';
+                        ctx.fillText(`${(room.areaCm2 / 10000).toFixed(2)} m²`, room.centerX, room.centerY);
+                    }
+                    ctx.restore();
+                });
+            }
+        }
+        wallColorPicker.value = wallStyles[currentWallType].color;
+        wallAlphaSlider.value = Math.round(wallStyles[currentWallType].alpha * 100);
+        wallAlphaValue.textContent = wallAlphaSlider.value + '%';
+        enterEditMode();
+    </script>
+</body>
+</html>
