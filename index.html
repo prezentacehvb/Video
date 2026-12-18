@@ -119,8 +119,8 @@
         /* Top Navbar */
         .top-navbar {
             display: grid;
-            grid-template-columns: 0.85fr 1.15fr;
-            gap: 30px;
+            grid-template-columns: auto 1fr auto;
+            gap: 20px;
             align-items: center;
             padding: 15px 30px;
             background: rgba(10, 0, 20, 0.8);
@@ -182,11 +182,48 @@
         /* Odkazy v horní liště */
         .nav-links {
             display: flex;
-            gap: 10px;
+            gap: 18px;
             list-style: none;
-            justify-content: space-between;
+            justify-content: center;
             align-items: center;
+            flex-wrap: wrap;
             width: 100%;
+        }
+
+        /* Přihlášený uživatel a tlačítko odhlásit */
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            white-space: nowrap;
+        }
+
+        .user-name {
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--purple-light);
+            letter-spacing: 0.3px;
+        }
+
+        .logout-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(179, 136, 255, 0.4);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 6px 12px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: background 0.2s, border-color 0.2s, color 0.2s;
+        }
+
+        .logout-btn:hover {
+            background: var(--purple-accent);
+            border-color: var(--purple-light);
+            color: #ffffff;
         }
 
         .nav-links a, .dropdown-btn {
@@ -1289,8 +1326,9 @@
         }
 
         @media (max-width: 900px) {
-            .top-navbar { display: flex; justify-content: space-between; padding: 15px 20px; }
-            .hamburger { display: flex; }
+            .top-navbar { display: flex; justify-content: space-between; flex-wrap: wrap; padding: 15px 20px; gap: 10px; }
+            .hamburger { display: flex; order: 2; }
+            .user-menu { order: 3; width: 100%; justify-content: flex-end; }
             .nav-links {
                 position: absolute;
                 top: 100%; left: 0; width: 100%;
@@ -1455,6 +1493,11 @@
                         </ul>
                     </li>
                 </ul>
+
+                <div class="user-menu" id="userMenu" style="display: none;">
+                    <span class="user-name" id="loggedInUserName"></span>
+                    <button type="button" class="logout-btn" onclick="logout()">Odhlásit</button>
+                </div>
             </header>
 
             <!-- Hero Section (FRAME Container) -->
@@ -1739,6 +1782,7 @@
 
     <script>
         const AUTH_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwugmkW_YELL8Y0e38jF1WuecK4T42RIJECPTvtRIvXTSg1bYVJ3UweIfovKGhWoHTNiQ/exec";
+        const SESSION_KEY = "hvb_logged_in_user";
 
         // Text novinek vložený přímo v index.html
         const NEWS_TEXT = ``;
@@ -1873,6 +1917,54 @@
             }).catch(err => console.log('Web3Forms log zaznamenán'));
         }
 
+        // Aplikace stavu přihlášení do UI
+        function applyLoginState(email, name, phone, isRestored = false) {
+            document.getElementById('loginOverlay').style.display = 'none';
+            document.getElementById('mainCard').classList.remove('blurred');
+
+            document.getElementById('MAKLER_EMAIL').value = email;
+            if (name) document.getElementById('MAKLER_JMENO').value = name;
+            if (phone) {
+                const telInput = document.getElementById('MAKLER_TELEFON');
+                telInput.value = phone;
+                telInput.readOnly = true;
+            }
+
+            const userMenu = document.getElementById('userMenu');
+            const userNameEl = document.getElementById('loggedInUserName');
+            if (userMenu && userNameEl) {
+                userNameEl.innerText = name || email;
+                userMenu.style.display = 'flex';
+            }
+
+            // Přepočet 3D rozcestníku po odkrytí hlavního kontejneru
+            if (!isOrbFallbackMode) {
+                initOrbNavigator();
+            }
+
+            // Načtení tipu a zobrazení okna novinek na pozadí, bez blokování UI
+            setTimeout(() => {
+                loadRandomTip();
+                if (!isRestored) {
+                    showNewsModal();
+                }
+            }, 100);
+        }
+
+        // Odhlášení uživatele
+        function logout() {
+            sessionStorage.removeItem(SESSION_KEY);
+            document.getElementById('userMenu').style.display = 'none';
+            document.getElementById('loggedInUserName').innerText = '';
+            document.getElementById('loginPassword').value = '';
+            document.getElementById('loginError').style.display = 'none';
+            document.getElementById('videoForm').reset();
+            const telInput = document.getElementById('MAKLER_TELEFON');
+            telInput.readOnly = false;
+            document.getElementById('mainCard').classList.add('blurred');
+            document.getElementById('loginOverlay').style.display = 'flex';
+        }
+
         async function checkLogin() {
             const emailInput = document.getElementById('loginEmail');
             const passwordInput = document.getElementById('loginPassword');
@@ -1906,28 +1998,14 @@
                     // Odeslání záznamu na Web3Forms
                     logLoginToWeb3Forms(email, res.name);
 
-                    // Okamžité odkrytí rozhraní
-                    document.getElementById('loginOverlay').style.display = 'none';
-                    document.getElementById('mainCard').classList.remove('blurred');
-                    
-                    document.getElementById('MAKLER_EMAIL').value = email;
-                    if (res.name) document.getElementById('MAKLER_JMENO').value = res.name;
-                    if (res.phone) {
-                        const telInput = document.getElementById('MAKLER_TELEFON');
-                        telInput.value = res.phone;
-                        telInput.readOnly = true;
-                    }
+                    // Uložení přihlášení do sessionStorage (vydrží do odhlášení nebo zavření portálu)
+                    sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+                        email: email,
+                        name: res.name || '',
+                        phone: res.phone || ''
+                    }));
 
-                    // Přepočet 3D rozcestníku po odkrytí hlavního kontejneru
-                    if (!isOrbFallbackMode) {
-                        initOrbNavigator();
-                    }
-
-                    // Načtení tipu a zobrazení okna novinek na pozadí, bez blokování UI
-                    setTimeout(() => {
-                        loadRandomTip();
-                        showNewsModal();
-                    }, 100);
+                    applyLoginState(email, res.name, res.phone, false);
 
                 } else {
                     errorMsg.innerText = res.message || "Chybný e-mail nebo heslo.";
@@ -2712,6 +2790,21 @@
 
         buildOrbFallbackGrid();
         initOrbNavigator();
+
+        // Obnovení přihlášení při opětovném načtení stránky (do zavření portálu / odhlášení)
+        (function restoreSession() {
+            try {
+                const saved = sessionStorage.getItem(SESSION_KEY);
+                if (saved) {
+                    const userData = JSON.parse(saved);
+                    if (userData && userData.email) {
+                        applyLoginState(userData.email, userData.name, userData.phone, true);
+                    }
+                }
+            } catch (e) {
+                sessionStorage.removeItem(SESSION_KEY);
+            }
+        })();
     </script>
 </body>
 </html>
