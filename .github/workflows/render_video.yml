@@ -25,28 +25,40 @@ jobs:
 
       - name: Install Python dependencies
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install --upgrade edge-tts
+          for i in 1 2 3; do
+            echo "📦 Pokus o instalaci Python balíčků č. $i"
+            if python -m pip install --upgrade pip && pip install -r requirements.txt && pip install --upgrade edge-tts; then
+              echo "✅ Instalace Python balíčků úspěšná na pokus č. $i"
+              exit 0
+            fi
+            if [ $i -lt 3 ]; then
+              echo "⚠️ Pokus $i selhal, čekám 15 sekund před dalším pokusem..."
+              sleep 15
+            fi
+          done
+          echo "❌ Všechny 3 pokusy o instalaci Python balíčků selhaly."
+          exit 1
 
       - name: Install system dependencies (Fast & Reliable)
         run: |
-          # 1. Oprava pomalého Azure zrcadla Ubuntu
-          sudo sed -i 's/azure.archive.ubuntu.com/archive.ubuntu.com/g' /etc/apt/sources.list.d/ubuntu.sources || true
-          sudo sed -i 's/azure.archive.ubuntu.com/archive.ubuntu.com/g' /etc/apt/sources.list || true
-          sudo apt-get update
-          
-          # 2. Instalace fontů a ImageMagicku
-          sudo apt-get install -y --no-install-recommends fonts-liberation imagemagick
-          
-          # Dynamická oprava policy.xml pro jakoukoliv verzi ImageMagicku (ImageMagick-6 i ImageMagick-7)
-          sudo sed -i 's/domain="path" rights="none" pattern="@\*"/domain="path" rights="read|write" pattern="@*"/g' /etc/ImageMagick-*/policy.xml || true
+          for i in 1 2 3; do
+            echo "⚙️ Pokus o instalaci systémových závislostí č. $i"
+            # 1. Oprava pomalého Azure zrcadla Ubuntu
+            sudo sed -i 's/azure.archive.ubuntu.com/archive.ubuntu.com/g' /etc/apt/sources.list.d/ubuntu.sources || true
+            sudo sed -i 's/azure.archive.ubuntu.com/archive.ubuntu.com/g' /etc/apt/sources.list || true
 
-          # 3. Stažení hotového statického FFmpeg
-          wget -q https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz
-          tar -xf ffmpeg-release-amd64-static.tar.xz
-          sudo mv ffmpeg-*-amd64-static/ffmpeg /usr/local/bin/
-          sudo mv ffmpeg-*-amd64-static/ffprobe /usr/local/bin/
+            # 2. Aktualizace, fonty, ImageMagick a stažení FFmpeg
+            if sudo apt-get update &&                sudo apt-get install -y --no-install-recommends fonts-liberation imagemagick &&                (sudo sed -i 's/domain="path" rights="none" pattern="@\*"/domain="path" rights="read|write" pattern="@*"/g' /etc/ImageMagick-*/policy.xml || true) &&                wget -q --tries=3 --retry-connrefused https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz &&                tar -xf ffmpeg-release-amd64-static.tar.xz &&                sudo mv ffmpeg-*-amd64-static/ffmpeg /usr/local/bin/ &&                sudo mv ffmpeg-*-amd64-static/ffprobe /usr/local/bin/; then
+              echo "✅ Systémové závislosti nainstalovány na pokus č. $i"
+              exit 0
+            fi
+            if [ $i -lt 3 ]; then
+              echo "⚠️ Pokus $i selhal, čekám 15 sekund před dalším pokusem..."
+              sleep 15
+            fi
+          done
+          echo "❌ Všechny 3 pokusy o instalaci systémových závislostí selhaly."
+          exit 1
 
       - name: Write job payload
         env:
@@ -69,7 +81,20 @@ jobs:
       - name: Render video
         env:
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
-        run: python video.py job.json
+        run: |
+          for i in 1 2 3; do
+            echo "🎬 Pokus o render č. $i"
+            if python video.py job.json; then
+              echo "✅ Render úspěšný na pokus č. $i"
+              exit 0
+            fi
+            if [ $i -lt 3 ]; then
+              echo "⚠️ Pokus $i selhal, čekám 30 sekund před dalším pokusem..."
+              sleep 30
+            fi
+          done
+          echo "❌ Všechny 3 pokusy o render selhaly."
+          exit 1
 
       - name: Notify broker of failure
         if: failure()
