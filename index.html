@@ -10,6 +10,10 @@
     <link rel="dns-prefetch" href="https://api.fontshare.com">
     <link rel="preconnect" href="https://script.google.com" crossorigin>
     <link rel="dns-prefetch" href="https://script.google.com">
+    <link rel="preconnect" href="https://dokumakleri.prezentace-hvb.workers.dev" crossorigin>
+    <link rel="dns-prefetch" href="https://dokumakleri.prezentace-hvb.workers.dev">
+    <link rel="preconnect" href="https://firkontakt.prezentace-hvb.workers.dev" crossorigin>
+    <link rel="dns-prefetch" href="https://firkontakt.prezentace-hvb.workers.dev">
 
     <link href="https://api.fontshare.com/v2/css?f[]=general-sans@300,400,500,600,700&display=swap" rel="stylesheet">
     <style>
@@ -1437,13 +1441,20 @@
                     <li><a href="javascript:void(0)" onclick="showIntroFrame()">Úvod</a></li>
                     <li><a href="https://rs.hvbreal.cz/poskireal/index.php?logout=1" target="_blank">POSKI</a></li>
                     <li><a href="javascript:void(0)" onclick="showVideoFrame()">Video</a></li>
-                    <li><a href="https://makleri.hvbreal.cz/" target="_blank">Makléři</a></li>
+                    <li class="dropdown">
+                        <button class="dropdown-btn" onclick="toggleDropdown(event, 'makleriDropdown')">Makléři ▾</button>
+                        <ul class="dropdown-menu" id="makleriDropdown">
+                            <li><a href="javascript:void(0)" onclick="loadInFrame('https://dokumakleri.prezentace-hvb.workers.dev/dokumakleri.html')">Firemní dokumenty</a></li>
+                            <li><a href="javascript:void(0)" onclick="loadInFrame('https://firkontakt.prezentace-hvb.workers.dev/firkontakt.html')">Kontakty</a></li>
+                            <li><a href="https://makleri.hvbreal.cz/" target="_blank">Makléři</a></li>
+                        </ul>
+                    </li>
                     <li><a href="https://hvbreal.cz/kontakty/makleri" target="_blank">WEB RK</a></li>
                     <li><a href="https://docs.google.com/spreadsheets/d/169G2ZBV1z4oAbq956Brbby8kaYqNFGdXlIxemXjMbCU/edit?gid=0#gid=0" target="_blank">Evidence zakázek</a></li>
                     <li><a href="https://web.telegram.org/k/#-5465557150" target="_blank">HVB Poptávky</a></li>
                     <li><a href="https://webmail.hvbreal.cz/?_task=mail&_mbox=INBOX" target="_blank">Email</a></li>
                     <li class="dropdown">
-                        <button class="dropdown-btn" onclick="toggleDropdown(event)">Oblíbené ▾</button>
+                        <button class="dropdown-btn" onclick="toggleDropdown(event, 'favoritesDropdown')">Oblíbené ▾</button>
                         <ul class="dropdown-menu" id="favoritesDropdown">
                             <li>
                                 <button class="dropdown-item-btn" onclick="toggleSubmenu(event, 'knSubmenu')">Katastr nemovitostí ▾</button>
@@ -1462,7 +1473,6 @@
                             </li>
                             <li><a href="https://mapy.cz" target="_blank">Mapy</a></li>
                             <li><a href="https://www.pdf24.org/cs/" target="_blank">Úprava PDF</a></li>
-                            <li><a href="javascript:void(0)" onclick="loadInFrame('firkontakt.html')">Kontakty</a></li>
                             <li>
                                 <button class="dropdown-item-btn" onclick="toggleSubmenu(event, 'isSubmenu')">Inženýrské sítě ▾</button>
                                 <div class="dropdown-submenu" id="isSubmenu">
@@ -1614,7 +1624,7 @@
                                 <li>Fotografie musí být orientovány na šířku, jiný formát bude vyřazen.</li>
                                 <li>Podporovány jsou klasické formáty i fotografie typu HEIC / HEIF z iPhonu.</li>
                                 <li>Očíslované fotografie se zobrazí ve videu vzestupně, ostatní náhodně.</li>
-                                <li>Odkaz ke stažení videa obdržíte do e-mailu v rozmezí 60 minut.</li>
+                                <li>Neobdržíte-li video do e-mailu do 60 minut pište na lmanda@hvbreal.cz.</li>
                             </ul>
                         </div>
 
@@ -1829,11 +1839,20 @@
             document.getElementById('topNavbar').scrollIntoView({ behavior: 'smooth' });
         }
 
-        // Funkce pro přepínání rozbalovací nabídky Oblíbené
-        function toggleDropdown(event) {
+        // Funkce pro přepínání rozbalovacích nabídek (Makléři / Oblíbené)
+        function toggleDropdown(event, dropdownId = 'favoritesDropdown') {
             event.stopPropagation();
-            const dropdownMenu = document.getElementById('favoritesDropdown');
-            dropdownMenu.classList.toggle('show');
+            const targetMenu = document.getElementById(dropdownId);
+
+            document.querySelectorAll('.dropdown-menu').forEach(menu => {
+                if (menu.id !== dropdownId) {
+                    menu.classList.remove('show');
+                }
+            });
+
+            if (targetMenu) {
+                targetMenu.classList.toggle('show');
+            }
         }
 
         // Funkce pro přepínání konkrétních podnabídek
@@ -1853,14 +1872,14 @@
             }
         }
 
-        // Zavření dropdownu při kliknutí mimo
-        window.addEventListener('click', (event) => {
-            const dropdownMenu = document.getElementById('favoritesDropdown');
-            if (dropdownMenu && dropdownMenu.classList.contains('show')) {
-                dropdownMenu.classList.remove('show');
-                const submenus = document.querySelectorAll('.dropdown-submenu');
-                submenus.forEach(sub => sub.classList.remove('show'));
-            }
+        // Zavření všech dropdownů při kliknutí mimo
+        window.addEventListener('click', () => {
+            document.querySelectorAll('.dropdown-menu.show').forEach(menu => {
+                menu.classList.remove('show');
+            });
+            document.querySelectorAll('.dropdown-submenu.show').forEach(sub => {
+                sub.classList.remove('show');
+            });
         });
 
         // Zobrazení okna s novinkami bez zpomalení přihlášení
@@ -1942,12 +1961,15 @@
                 initOrbNavigator();
             }
 
-            // Načtení tipu a zobrazení okna novinek na pozadí, bez blokování UI
+            // Načtení tipu, okna novinek a předběžné probuzení Dokumentů/Kontaktů na pozadí
             setTimeout(() => {
                 loadRandomTip();
                 if (!isRestored) {
                     showNewsModal();
                 }
+                // Tiché „zahřátí“ Cloudflare Workeru a HTML stránky do cache prohlížeče
+                fetch('https://dokumakleri.prezentace-hvb.workers.dev/dokumakleri.html', { mode: 'no-cors' }).catch(() => {});
+                fetch('https://firkontakt.prezentace-hvb.workers.dev/firkontakt.html', { mode: 'no-cors' }).catch(() => {});
             }, 100);
         }
 
